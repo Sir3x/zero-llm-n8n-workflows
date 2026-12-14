@@ -2,7 +2,7 @@
 
 Production-ready, plug-and-play **n8n workflow templates** powered by **deterministic, zero-LLM Python APIs** on Apify (all MCP-compatible). Built for teams using **n8n Cloud**, **n8n Self-Hosted**, **Make**, and **AI Agents** who want reliable B2B data and document automation without LLM number hallucinations, browser-scraping breakages, or local CLI dependencies.
 
-## Included Workflows (6 Ready-to-Import JSONs)
+## Included Workflows (9 Ready-to-Import JSONs)
 
 | # | Workflow Template | What It Solves | Apify Engine (Pay-Per-Event + MCP) |
 |---|---|---|---|
@@ -12,6 +12,9 @@ Production-ready, plug-and-play **n8n workflow templates** powered by **determin
 | **04** | [`04-docx-pptx-template-filler-to-pdf.json`](./04-docx-pptx-template-filler-to-pdf.json) | **n8n Form** → fill Word (`.docx`, full Jinja2 table loops) or PowerPoint (`.pptx`) templates with JSON + render pixel-accurate **PDF** via headless LibreOffice → archive in **Google Drive**, email via **Gmail**, notify **Slack**. | [DOCX & PPTX Template Filler → PDF](https://apify.com/s.poplujniy/docx-pptx-template-filler-pdf) |
 | **05** | [`05-bank-statement-pdf-csv-accounting.json`](./05-bank-statement-pdf-csv-accounting.json) | Parse PDF & CSV bank statements (US/EU formats) into categorized B2B transactions + **automated balance check** (`opening + credits - debits == closing`) + QuickBooks/Xero-ready CSV export. | [Bank Statement PDF & CSV Parser](https://apify.com/s.poplujniy/bank-statement-pdf-json-parser) |
 | **06** | [`06-universal-pdf-toolkit-unlock-watermark.json`](./06-universal-pdf-toolkit-unlock-watermark.json) | Watch **Gmail** for PDFs → **unlock password-protected PDFs**, merge, split, compress, watermark, rotate, inspect, or extract/fill AcroForm fields in **n8n Cloud** → **Google Drive** & **Slack**. | [Universal PDF Toolkit API](https://apify.com/s.poplujniy/universal-pdf-toolkit-api) |
+| **07** | [`07-crm-lead-cleaner-fuzzy-deduplicator.json`](./07-crm-lead-cleaner-fuzzy-deduplicator.json) | Clean messy CRM/outbound lead lists: normalize names, domains, and **E.164 phones**, flag disposable/role emails, **fuzzy-deduplicate** companies (`Stripe, Inc.` == `Stripe LLC`), and export clean CSV + `merge_map`. | [CRM & Lead List Cleaner + Fuzzy Deduplicator](https://apify.com/s.poplujniy/crm-lead-cleaner-fuzzy-deduplicator) |
+| **08** | [`08-contract-redline-diff-legal-qa.json`](./08-contract-redline-diff-legal-qa.json) | Compare `.docx` or `.pdf` contract versions (v1 vs v2) → structured clause diffs, **10 high-risk legal clause flags** (Indemnity, Liability Cap, Auto-Renewal, Termination), and a visual HTML redline report routed to Slack. | [Contract & Document Redline Diff Engine](https://apify.com/s.poplujniy/contract-redline-diff-engine) |
+| **09** | [`09-resume-cv-parser-ats-scorer.json`](./09-resume-cv-parser-ats-scorer.json) | Watch **Gmail** for PDF/DOCX resumes → extract candidate profile, years of experience, and 120+ skills + compute a **0–100 ATS Job Match Score** → alert recruiters in Slack on strong matches. | [Resume & CV Parser + ATS Scorer](https://apify.com/s.poplujniy/resume-cv-parser-ats-scorer) |
 
 ---
 
@@ -21,7 +24,7 @@ Production-ready, plug-and-play **n8n workflow templates** powered by **determin
 3. **Run immediately:** Every workflow includes sample inputs or a built-in demo file so you can click **Execute Workflow** and verify real output in seconds.
 
 ## Use with AI Agents (MCP)
-All 6 engines are published on Apify Store with native **Model Context Protocol (MCP)** support — you can connect them directly to **Claude Desktop**, **Cursor**, **Windsurf**, or **n8n AI Agent** nodes via the [Apify MCP Server](https://apify.com/s.poplujniy).
+All 9 engines are published on Apify Store with native **Model Context Protocol (MCP)** support — you can connect them directly to **Claude Desktop**, **Cursor**, **Windsurf**, or **n8n AI Agent** nodes via the [Apify MCP Server](https://apify.com/s.poplujniy).
 
 ## Pricing Philosophy
 Every engine uses transparent **Pay-Per-Event** pricing ($0.01–$0.025 per processed document/company) with **zero charge on errors or misses**.

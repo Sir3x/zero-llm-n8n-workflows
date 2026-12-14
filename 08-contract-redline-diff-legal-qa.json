@@ -1,0 +1,122 @@
+{
+  "name": "Automated Contract Redline Diff & Legal Risk Alerts: DOCX/PDF v1 vs v2 to Slack (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Automated Contract Redline Diff & Legal Risk Alerts\n\nCompares v1 vs v2 of any `.docx` or `.pdf` contract deterministically (zero LLM hallucinations), flags changes touching **10 high-risk legal clauses** (Indemnification, Liability Cap, Auto-Renewal, Termination, IP), generates a visual HTML redline report, and alerts `#legal-review` in Slack.\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect Slack credentials and submit the n8n Form (or leave URLs blank to test with the built-in SaaS MSA v1 vs v2 demo).",
+        "height": 320,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-280, 140]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Run Deterministic Redline Diff via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables. Uses [Contract Redline Diff Engine](https://apify.com/s.poplujniy/contract-redline-diff-engine).",
+        "height": 260,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-step2",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [440, 140]
+    },
+    {
+      "parameters": {
+        "formTitle": "Compare Contract Versions (v1 vs v2 Redline)",
+        "formFields": {
+          "values": [
+            { "fieldLabel": "Original v1 URL (.docx or .pdf, optional)" },
+            { "fieldLabel": "Revised v2 URL (.docx or .pdf, optional)" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Contract Comparison Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [220, 280],
+      "webhookId": "contract-redline-form"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~contract-redline-diff-engine/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{ "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"originalUrl\": \"{{ $json['Original v1 URL (.docx or .pdf, optional)'] || '' }}\",\n  \"revisedUrl\": \"{{ $json['Revised v2 URL (.docx or .pdf, optional)'] || '' }}\",\n  \"generateHtmlReport\": true\n}",
+        "options": { "timeout": 90000 }
+      },
+      "id": "call-apify-redline",
+      "name": "Apify: Contract Redline Diff Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 280]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [{ "id": "cond-high-risk", "leftValue": "={{ $json.overall_risk_level }}", "rightValue": "HIGH", "operator": { "type": "string", "operation": "equals" } }],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-risk",
+      "name": "High-Risk Legal Clauses Touched?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [780, 280]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#legal-urgent" },
+        "text": "=HIGH-RISK Contract Redline Detected!\n• Files: {{ $json.v1_label }} vs {{ $json.v2_label }}\n• Total Changes: {{ $json.change_summary.total_changes }} ({{ $json.change_summary.high_risk_changes }} high-risk)\n• Clauses Touched: {{ ($json.change_summary.risk_categories_touched || []).join(', ') }}\n• Visual Redline HTML: {{ $json.redline_html_url }}",
+        "otherOptions": {}
+      },
+      "id": "slack-high",
+      "name": "Escalate High-Risk Redline to Legal",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1040, 180]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#legal-review" },
+        "text": "=Standard Contract Redline Ready ({{ $json.overall_risk_level }} risk):\n• Total Changes: {{ $json.change_summary.total_changes }} | Similarity: {{ $json.similarity_pct }}%\n• Visual Redline HTML: {{ $json.redline_html_url }}",
+        "otherOptions": {}
+      },
+      "id": "slack-std",
+      "name": "Post Standard Redline Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1040, 380]
+    }
+  ],
+  "connections": {
+    "Contract Comparison Form": { "main": [[{ "node": "Apify: Contract Redline Diff Engine", "type": "main", "index": 0 }]] },
+    "Apify: Contract Redline Diff Engine": { "main": [[{ "node": "High-Risk Legal Clauses Touched?", "type": "main", "index": 0 }]] },
+    "High-Risk Legal Clauses Touched?": {
+      "main": [
+        [{ "node": "Escalate High-Risk Redline to Legal", "type": "main", "index": 0 }],
+        [{ "node": "Post Standard Redline Summary", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

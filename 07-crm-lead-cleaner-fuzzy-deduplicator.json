@@ -1,0 +1,102 @@
+{
+  "name": "Zero-LLM CRM & Lead List Hygiene: Fuzzy Deduplication, E.164 Phones & Email Cleaning (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Zero-LLM CRM & Lead List Cleaner + Fuzzy Deduplicator\n\nAutomatically cleans messy CRM/outbound lead lists: normalizes names, domains, and E.164 phone numbers, flags disposable/role emails, fuzzy-deduplicates companies (`Stripe, Inc.` == `Stripe LLC`), and exports a clean CSV + audit `merge_map`.\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Replace the sample trigger with a Schedule Trigger + Google Sheets / HubSpot / Airtable read node.\n3. Connect the output to HubSpot/Salesforce upsert or Slack RevOps report.",
+        "height": 320,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-280, 140]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Load Dirty Lead List\nLeave `records` empty to test immediately with the built-in dirty CRM dataset, or map rows from Google Sheets / HubSpot.",
+        "height": 240,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-step1",
+      "name": "Step 1: Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 160]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Clean & Deduplicate via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables. Uses [CRM & Lead List Cleaner](https://apify.com/s.poplujniy/crm-lead-cleaner-fuzzy-deduplicator).",
+        "height": 260,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-step2",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [640, 140]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-schedule",
+      "name": "Weekly CRM Hygiene Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { records: [], defaultCountry: 'US', similarityThreshold: 86, dropDisposableEmails: true, exportCsv: true } }];"
+      },
+      "id": "prep-leads",
+      "name": "Prepare Lead Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~crm-lead-cleaner-fuzzy-deduplicator/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{ "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"records\": {{ JSON.stringify($json.records) }},\n  \"defaultCountry\": \"{{ $json.defaultCountry }}\",\n  \"similarityThreshold\": {{ $json.similarityThreshold }},\n  \"dropDisposableEmails\": {{ $json.dropDisposableEmails }},\n  \"exportCsv\": {{ $json.exportCsv }}\n}",
+        "options": { "timeout": 90000 }
+      },
+      "id": "call-apify-cleaner",
+      "name": "Apify: CRM Cleaner & Fuzzy Deduplicator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 280]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#revops-hygiene" },
+        "text": "=Weekly CRM Hygiene Complete:\n• Input rows: {{ $json.quality_report.input_rows }}\n• Clean rows: {{ $json.quality_report.clean_rows }}\n• Duplicates merged: {{ $json.quality_report.duplicates_merged }} ({{ $json.quality_report.deduplication_rate_pct }}%)\n• Quarantined disposable emails: {{ $json.quality_report.quarantined_rows }}\n• Clean CSV Download: {{ $json.csv_url }}",
+        "otherOptions": {}
+      },
+      "id": "slack-report",
+      "name": "Post Hygiene Report to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1000, 280]
+    }
+  ],
+  "connections": {
+    "Weekly CRM Hygiene Trigger": { "main": [[{ "node": "Prepare Lead Batch", "type": "main", "index": 0 }]] },
+    "Prepare Lead Batch": { "main": [[{ "node": "Apify: CRM Cleaner & Fuzzy Deduplicator", "type": "main", "index": 0 }]] },
+    "Apify: CRM Cleaner & Fuzzy Deduplicator": { "main": [[{ "node": "Post Hygiene Report to Slack", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

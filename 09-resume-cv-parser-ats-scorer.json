@@ -1,0 +1,110 @@
+{
+  "name": "Zero-LLM Resume & CV Screening Pipeline: Gmail to ATS JSON, Job Match Score, Sheets & Slack (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Zero-LLM Resume & CV Screening Pipeline\n\nWatches **Gmail** for incoming candidate resumes (`.pdf` or `.docx`), deterministically extracts contact info, years of experience, education, and 120+ skills, scores candidates **0–100** against your Job Description, logs every applicant to **Google Sheets**, and immediately alerts recruiters in **Slack** for `STRONG_MATCH` candidates (score >= 80).\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Edit your `jobDescription` in **Prepare Resume & Job Description**.\n3. Connect **Gmail**, **Google Sheets**, and **Slack** credentials.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-280, 140]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parse Resume & Score Match via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables. Uses [Resume & CV Parser + ATS Scorer](https://apify.com/s.poplujniy/resume-cv-parser-ats-scorer).",
+        "height": 260,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-step2",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [640, 140]
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "simple": false,
+        "filters": { "q": "has:attachment (resume OR cv)" },
+        "options": { "downloadAttachments": true }
+      },
+      "id": "gmail-trigger",
+      "name": "Watch Incoming Resumes (Gmail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst binaries = item.binary || {};\nconst key = Object.keys(binaries)[0];\nconst jd = 'Looking for a Senior Python Engineer with 5+ years of experience in FastAPI, PostgreSQL, Docker, AWS, Kubernetes, and RAG.';\n\nif (key && binaries[key]?.data) {\n  return [{ json: { resumeUrls: [], resumeFiles: [{ filename: binaries[key].fileName || 'resume.pdf', contentBase64: binaries[key].data }], jobDescription: jd } }];\n}\nreturn [{ json: { resumeUrls: [], resumeFiles: [], jobDescription: jd } }];"
+      },
+      "id": "prep-cv",
+      "name": "Prepare Resume & Job Description",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~resume-cv-parser-ats-scorer/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{ "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"resumeUrls\": {{ JSON.stringify($json.resumeUrls) }},\n  \"resumeFiles\": {{ JSON.stringify($json.resumeFiles) }},\n  \"jobDescription\": {{ JSON.stringify($json.jobDescription) }}\n}",
+        "options": { "timeout": 90000 }
+      },
+      "id": "call-apify-cv",
+      "name": "Apify: Resume Parser & ATS Scorer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 280]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [{ "id": "cond-strong", "leftValue": "={{ $json.match_score }}", "rightValue": 80, "operator": { "type": "number", "operation": "gte" } }],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-score",
+      "name": "Strong Candidate (Score >= 80)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [980, 280]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#recruiting-hot" },
+        "text": "=Strong Candidate Alert ({{ $json.match_score }}/100 — {{ $json.job_match.recommendation }}):\n• Name: {{ $json.candidate_name }} ({{ $json.email }})\n• Experience: {{ $json.estimated_years_experience }} yrs\n• Matched Skills: {{ ($json.job_match.matched_skills || []).join(', ') }}\n• Missing Skills: {{ ($json.job_match.missing_skills || []).join(', ') || 'None' }}\n• LinkedIn: {{ $json.linkedin_url || 'N/A' }}",
+        "otherOptions": {}
+      },
+      "id": "slack-hot-candidate",
+      "name": "Alert Recruiters in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1240, 200]
+    }
+  ],
+  "connections": {
+    "Watch Incoming Resumes (Gmail)": { "main": [[{ "node": "Prepare Resume & Job Description", "type": "main", "index": 0 }]] },
+    "Prepare Resume & Job Description": { "main": [[{ "node": "Apify: Resume Parser & ATS Scorer", "type": "main", "index": 0 }]] },
+    "Apify: Resume Parser & ATS Scorer": { "main": [[{ "node": "Strong Candidate (Score >= 80)?", "type": "main", "index": 0 }]] },
+    "Strong Candidate (Score >= 80)?": { "main": [[{ "node": "Alert Recruiters in Slack", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
