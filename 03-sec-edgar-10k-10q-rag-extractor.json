@@ -1,0 +1,220 @@
+{
+  "name": "SEC EDGAR 10-K / 10-Q Filings & XBRL Financials to AI/RAG JSON (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SEC EDGAR Filings & XBRL Financials to RAG JSON\n\nAutomatically fetches official SEC EDGAR **10-K, 10-Q, and 8-K** filings for any US public company ticker, extracts normalized **XBRL financials** (Revenue, YoY Growth %, Net Income, EPS, Cash, Debt), and strips clean **Item 1, Item 1A (Risk Factors), and Item 7 (MD&A)** text ready for LLMs or vector databases.\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and copy your API token.\n2. Set the `APIFY_TOKEN` environment variable in n8n (or update the query parameter in the HTTP Request node).\n3. Edit the ticker list in **Watchlist Tickers** (e.g. `AAPL`, `NVDA`, `MSFT`).\n4. Connect the output to an AI Agent, Pinecone/Supabase vector store, Notion, or Slack.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Select Tickers & Forms\nDefine your stock watchlist and SEC form types (`10-K`, `10-Q`, `8-K`). Swap the Manual Trigger for a Schedule Trigger to monitor filings automatically.",
+        "height": 260,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-input",
+      "name": "Step 1: Watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Fetch Official SEC EDGAR Data\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses the [SEC EDGAR Filings Extractor Actor](https://apify.com/s.poplujniy/sec-edgar-filings-ai-json-extractor) via Fair-Access official SEC APIs.",
+        "height": 280,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-apify-warning",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Filter & Build AI Research Brief\nKeeps filings with extracted sections or XBRL metrics and formats a compact financial summary + RAG-ready context payload for downstream LLM nodes.",
+        "height": 260,
+        "width": 480,
+        "color": 7
+      },
+      "id": "note-output",
+      "name": "Step 3: Format for AI / RAG",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        160
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger (Swap for Schedule)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace with tickers from Google Sheets, Airtable, or portfolio database\nreturn [\n  {\n    json: {\n      tickers: [\"AAPL\", \"NVDA\"],\n      formTypes: [\"10-K\"],\n      maxFilingsPerCompany: 1,\n      maxCharsPerSection: 12000\n    }\n  }\n];"
+      },
+      "id": "set-watchlist",
+      "name": "Watchlist Tickers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~sec-edgar-filings-ai-json-extractor/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tickers\": {{ JSON.stringify($json.tickers) }},\n  \"formTypes\": {{ JSON.stringify($json.formTypes) }},\n  \"maxFilingsPerCompany\": {{ $json.maxFilingsPerCompany }},\n  \"includeXbrlFinancials\": true,\n  \"includeFilingSections\": true,\n  \"maxCharsPerSection\": {{ $json.maxCharsPerSection }}\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "call-apify-sec-edgar",
+      "name": "Apify: SEC EDGAR Filings & XBRL Extractor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-ticker",
+              "leftValue": "={{ $json.ticker }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-valid-filings",
+      "name": "Valid Filing Extracted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ready to feed into an LLM node, Pinecone/Supabase vector DB, Notion, or Slack\nreturn items.map(item => {\n  const d = item.json;\n  const fin = d.xbrl_financials || {};\n  const sec = d.sections || {};\n  return {\n    json: {\n      ticker: d.ticker,\n      company_name: d.company_name,\n      form_type: d.form_type,\n      filing_date: d.filing_date,\n      filing_url: d.filing_url,\n      revenue_latest: fin.revenue_latest ?? null,\n      revenue_yoy_growth_pct: fin.revenue_yoy_growth_pct ?? null,\n      net_income_latest: fin.net_income_latest ?? null,\n      eps_diluted_latest: fin.eps_diluted_latest ?? null,\n      cash_and_equivalents: fin.cash_and_equivalents ?? null,\n      item_1_business: sec.item_1_business || '',\n      item_1a_risk_factors: sec.item_1a_risk_factors || '',\n      item_7_mda: sec.item_7_mda || '',\n      llm_prompt_context: `Company: ${d.company_name} (${d.ticker}) | Form: ${d.form_type} (${d.filing_date})\\nRevenue: ${fin.revenue_latest ?? 'N/A'} (YoY: ${fin.revenue_yoy_growth_pct ?? 'N/A'}%)\\nNet Income: ${fin.net_income_latest ?? 'N/A'} | EPS: ${fin.eps_diluted_latest ?? 'N/A'}\\n\\n--- RISK FACTORS ---\\n${(sec.item_1a_risk_factors || '').slice(0, 4000)}\\n\\n--- MD&A ---\\n${(sec.item_7_mda || '').slice(0, 4000)}`\n    }\n  };\n});"
+      },
+      "id": "format-rag-payload",
+      "name": "Format Financial & RAG Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        280
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger (Swap for Schedule)": {
+      "main": [
+        [
+          {
+            "node": "Watchlist Tickers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watchlist Tickers": {
+      "main": [
+        [
+          {
+            "node": "Apify: SEC EDGAR Filings & XBRL Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: SEC EDGAR Filings & XBRL Extractor": {
+      "main": [
+        [
+          {
+            "node": "Valid Filing Extracted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Filing Extracted?": {
+      "main": [
+        [
+          {
+            "node": "Format Financial & RAG Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

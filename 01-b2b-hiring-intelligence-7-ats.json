@@ -1,0 +1,220 @@
+{
+  "name": "B2B Hiring Intent & Tech-Stack Alerts (7 ATS via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## B2B Hiring Intent & Tech-Stack Alerts\n\nTurns company domains or work emails into **0–100 hiring intent scores**, detected tech stacks (80+ tools), B2B buying signals, and personalized cold-outreach hooks across **7 ATS** (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Teamtailor).\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and copy your API token.\n2. Set the `APIFY_TOKEN` environment variable in n8n (or replace `$env.APIFY_TOKEN` in the HTTP Request node).\n3. Replace the sample domains in **Target Company Domains** with your CRM, Google Sheets, or HubSpot list.\n4. Connect **Format CRM & Slack Alert** to Slack, HubSpot, Clay, or Instantly.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Input Target Accounts\nProvide company domains (`stripe.com`) or work emails (`alice@notion.so`). Swap the Manual Trigger for a Schedule Trigger or CRM webhook.",
+        "height": 260,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-input",
+      "name": "Step 1: Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Enrich via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses the [B2B Hiring Intelligence Actor](https://apify.com/s.poplujniy/b2b-hiring-intelligence-multi-ats) — zero charge on companies without a supported ATS.",
+        "height": 280,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-apify-warning",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Filter & Format Alerts\nRoutes high-intent accounts (`hiring_intent_score >= 70`) and formats a ready-to-send Slack/CRM payload with tech stack, velocity, and cold opener.",
+        "height": 260,
+        "width": 480,
+        "color": 7
+      },
+      "id": "note-output",
+      "name": "Step 3: Filter & Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace with Google Sheets / HubSpot / CRM list of domains or work emails\nreturn [\n  {\n    json: {\n      targets: [\n        \"notion.so\",\n        \"gitlab.com\",\n        \"stripe.com\",\n        \"huggingface.co\"\n      ]\n    }\n  }\n];"
+      },
+      "id": "set-targets",
+      "name": "Target Company Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~b2b-hiring-intelligence-multi-ats/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"targets\": {{ JSON.stringify($json.targets) }},\n  \"outputMode\": \"company_summary\",\n  \"maxJobsPerCompany\": 100\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "call-apify-hiring-intel",
+      "name": "Apify: B2B Hiring Intelligence (7 ATS)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-hot-intent",
+              "leftValue": "={{ $json.hiring_intent_score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-hot-accounts",
+      "name": "Filter Hot Accounts (Score >= 70)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ready to connect directly to Slack, HubSpot, Clay, or Instantly\nreturn items.map(item => {\n  const d = item.json;\n  return {\n    json: {\n      company: d.company,\n      domain: d.domain,\n      ats: d.ats_provider,\n      intent_score: d.hiring_intent_score,\n      intent_tier: d.hiring_intent_tier,\n      open_roles: d.total_open_roles,\n      velocity_30d: d.hiring_velocity_30d,\n      top_tech: (d.top_technologies || []).slice(0, 6).join(', '),\n      signals: d.buying_signals_summary,\n      avg_salary: d.salary_display || 'N/A',\n      outreach_hook: d.outreach_hook,\n      slack_message: `Hot B2B Account: ${d.company} (Intent ${d.hiring_intent_score}/100)\\nOpen Roles: ${d.total_open_roles} (${d.hiring_velocity_30d} in last 30d)\\nTech Stack: ${(d.top_technologies || []).slice(0, 6).join(', ')}\\nSignals: ${d.buying_signals_summary}\\nCold Opener: \"${d.outreach_hook}\"`\n    }\n  };\n});"
+      },
+      "id": "format-alert",
+      "name": "Format CRM & Slack Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Target Company Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Target Company Domains": {
+      "main": [
+        [
+          {
+            "node": "Apify: B2B Hiring Intelligence (7 ATS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: B2B Hiring Intelligence (7 ATS)": {
+      "main": [
+        [
+          {
+            "node": "Filter Hot Accounts (Score >= 70)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Hot Accounts (Score >= 70)": {
+      "main": [
+        [
+          {
+            "node": "Format CRM & Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

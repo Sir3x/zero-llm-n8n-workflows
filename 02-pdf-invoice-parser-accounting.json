@@ -1,0 +1,315 @@
+{
+  "name": "Zero-LLM PDF Invoice Automation: Gmail to Accounting JSON, Math Check, Google Sheets, Drive & Slack (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Zero-LLM PDF Invoice & Receipt Automation\n\nEnd-to-end accounts-payable workflow: watches **Gmail** for incoming invoice emails with PDF attachments, converts attachments to Base64, deterministically parses vendor/VAT/dates/line items/IBAN via **Apify** (zero LLM hallucinations), reconciles `subtotal + tax == total`, and routes verified invoices to **Google Sheets** + **Google Drive** while flagging discrepancies in **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect your **Gmail**, **Google Sheets**, **Google Drive**, and **Slack** credentials.\n3. Select your target Google Sheet (columns: `invoice_number`, `vendor`, `vendor_tax_id`, `issue_date`, `due_date`, `currency`, `subtotal`, `tax_amount`, `total_amount`, `iban`, `confidence_score`, `status`).",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Watch Gmail & Extract PDF Attachment\nTriggers on incoming emails with attachments (`has:attachment filename:pdf`), encodes the binary PDF into Base64 for the parser.",
+        "height": 260,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-step1",
+      "name": "Step 1: Gmail Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Deterministic PDF Parsing via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses [Universal PDF Invoice Parser](https://apify.com/s.poplujniy/universal-pdf-invoice-json-parser) with US/EU currency support & math check.",
+        "height": 280,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-step2",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Math Reconciliation & Accounting Routing\nAuto-approves invoices where `math_check_passed === true` into Google Sheets & Google Drive; routes discrepancies to Slack Finance.",
+        "height": 460,
+        "width": 540,
+        "color": 7
+      },
+      "id": "note-step3",
+      "name": "Step 3: Reconcile & Route",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment filename:pdf (invoice OR receipt)"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "gmail-trigger",
+      "name": "Watch Incoming Invoice Emails (Gmail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convert first PDF attachment to Base64 for Apify; falls back to sample URL if testing manually\nconst item = $input.first();\nconst binaries = item.binary || {};\nconst pdfKey = Object.keys(binaries).find(k => (binaries[k].fileName || '').toLowerCase().endsWith('.pdf')) || Object.keys(binaries)[0];\n\nif (pdfKey && binaries[pdfKey]?.data) {\n  return [\n    {\n      json: {\n        base64Files: [\n          {\n            filename: binaries[pdfKey].fileName || 'invoice.pdf',\n            contentBase64: binaries[pdfKey].data\n          }\n        ],\n        invoiceUrls: [],\n        defaultCurrency: 'USD',\n        emailSubject: item.json.subject || 'Invoice'\n      },\n      binary: item.binary\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      base64Files: [],\n      invoiceUrls: ['https://slicedinvoices.com/pdf/wordpress-pdf-invoice-plugin-sample.pdf'],\n      defaultCurrency: 'USD',\n      emailSubject: item.json.subject || 'Sample Invoice'\n    }\n  }\n];"
+      },
+      "id": "prepare-pdf-base64",
+      "name": "Prepare PDF Attachment (Base64)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~universal-pdf-invoice-json-parser/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"invoiceUrls\": {{ JSON.stringify($json.invoiceUrls) }},\n  \"base64Files\": {{ JSON.stringify($json.base64Files) }},\n  \"defaultCurrency\": \"{{ $json.defaultCurrency }}\",\n  \"includeRawText\": false\n}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "call-apify-pdf-parser",
+      "name": "Apify: Zero-LLM PDF Invoice Parser",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-math-ok",
+              "leftValue": "={{ $json.math_check_passed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-math",
+      "name": "Math Reconciliation Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_number": "={{ $json.invoice_number }}",
+            "vendor": "={{ $json.vendor_name }}",
+            "vendor_tax_id": "={{ $json.vendor_tax_id }}",
+            "issue_date": "={{ $json.issue_date }}",
+            "due_date": "={{ $json.due_date }}",
+            "currency": "={{ $json.currency }}",
+            "subtotal": "={{ $json.subtotal }}",
+            "tax_amount": "={{ $json.tax_amount }}",
+            "total_amount": "={{ $json.total_amount }}",
+            "iban": "={{ $json.payment_details?.iban || '' }}",
+            "confidence_score": "={{ $json.confidence_score }}",
+            "status": "AUTO_APPROVED"
+          }
+        },
+        "options": {}
+      },
+      "id": "append-google-sheets",
+      "name": "Log Approved Invoice to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1260,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#finance-approvals"
+        },
+        "text": "=Invoice auto-approved & logged:\n• Vendor: {{ $json.vendor_name }} (Tax ID: {{ $json.vendor_tax_id || 'N/A' }})\n• Invoice #: {{ $json.invoice_number }}\n• Total: {{ $json.currency }} {{ $json.total_amount }} (Subtotal: {{ $json.subtotal }}, Tax: {{ $json.tax_amount }})\n• Due Date: {{ $json.due_date || 'N/A' }}\n• Confidence: {{ $json.confidence_score }}/100",
+        "otherOptions": {}
+      },
+      "id": "notify-slack-approved",
+      "name": "Post Approved Invoice to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1260,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#finance-review"
+        },
+        "text": "=Invoice flagged for manual review (math check failed):\n• Vendor: {{ $json.vendor_name || $json.source_name }}\n• Invoice #: {{ $json.invoice_number || 'UNKNOWN' }}\n• Extracted Total: {{ $json.currency }} {{ $json.total_amount }}\n• Warnings: {{ ($json.validation?.warnings || []).join('; ') }}",
+        "otherOptions": {}
+      },
+      "id": "notify-slack-review",
+      "name": "Flag Discrepancy in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1260,
+        460
+      ]
+    }
+  ],
+  "connections": {
+    "Watch Incoming Invoice Emails (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Prepare PDF Attachment (Base64)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare PDF Attachment (Base64)": {
+      "main": [
+        [
+          {
+            "node": "Apify: Zero-LLM PDF Invoice Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Zero-LLM PDF Invoice Parser": {
+      "main": [
+        [
+          {
+            "node": "Math Reconciliation Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Math Reconciliation Passed?": {
+      "main": [
+        [
+          {
+            "node": "Log Approved Invoice to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post Approved Invoice to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Discrepancy in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

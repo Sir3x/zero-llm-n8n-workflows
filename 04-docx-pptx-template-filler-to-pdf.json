@@ -1,0 +1,404 @@
+{
+  "name": "Automated Client Proposal & Contract Generator: Form to DOCX/PDF, Google Drive, Gmail & Slack (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Automated Proposal & Contract Generator (DOCX/PPTX → PDF)\n\nEnd-to-end document automation pipeline: collects client details via an **n8n Form**, deterministically fills a Word (`.docx`) or PowerPoint (`.pptx`) template with JSON data and converts it to a pixel-accurate **PDF** via Apify, downloads the binary PDF, archives it in **Google Drive**, emails it to the client via **Gmail**, and notifies **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect your **Google Drive**, **Gmail**, and **Slack** credentials.\n3. Open the **n8n Form Trigger** test URL and submit a sample proposal (leave Template URL blank to test with the built-in proposal template).",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Capture Proposal Request\nCollects client info, deliverables, and pricing via a built-in web form, then normalizes the payload and filename slug.",
+        "height": 260,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-step1",
+      "name": "Step 1: Intake Form",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Fill DOCX/PPTX & Render PDF\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses [DOCX & PPTX Template Filler](https://apify.com/s.poplujniy/docx-pptx-template-filler-pdf) (supports Jinja2 table loops & LibreOffice PDF export).",
+        "height": 280,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-step2",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Validate & Fetch Binary PDF\nVerifies generation succeeded with zero errors, downloads the binary PDF for attachments, or routes failures to Slack Ops.",
+        "height": 420,
+        "width": 500,
+        "color": 7
+      },
+      "id": "note-step3",
+      "name": "Step 3: Validate & Download",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Archive, Email & Notify\nIn parallel: archives the PDF in Google Drive, emails the client with the PDF attached via Gmail, and posts a summary to Slack.",
+        "height": 540,
+        "width": 320,
+        "color": 7
+      },
+      "id": "note-step4",
+      "name": "Step 4: Multi-Channel Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Generate Client Proposal (DOCX & PDF)",
+        "formDescription": "Fill out client details to automatically generate a branded proposal PDF, archive it in Google Drive, and email the client.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Company Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Deliverable Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Total Price (e.g. $4,500.00)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Custom DOCX/PPTX Template URL (Optional)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Proposal Request Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ],
+      "webhookId": "proposal-generator-form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.first().json;\nconst company = (f['Company Name'] || 'Acme Corp').trim();\nconst clientName = (f['Client Name'] || 'Jane Doe').trim();\nconst clientEmail = (f['Client Email'] || 'client@example.com').trim();\nconst deliverable = (f['Deliverable Name'] || 'Automation Architecture & n8n Setup').trim();\nconst totalPrice = (f['Total Price (e.g. $4,500.00)'] || '$4,500.00').trim();\nconst templateUrl = (f['Custom DOCX/PPTX Template URL (Optional)'] || '').trim();\n\nconst slug = company.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'client';\nconst today = new Date().toISOString().slice(0, 10);\n\nreturn [\n  {\n    json: {\n      client_email: clientEmail,\n      client_name: clientName,\n      company_name: company,\n      total_amount: totalPrice,\n      templateUrl,\n      outputPrefix: `proposal_${slug}_${today}`,\n      data: {\n        company_name: company,\n        client_name: clientName,\n        date: today,\n        total_amount: totalPrice,\n        items: [\n          { name: deliverable, qty: 1, price: totalPrice }\n        ]\n      }\n    }\n  }\n];"
+      },
+      "id": "normalize-payload",
+      "name": "Build Template JSON Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~docx-pptx-template-filler-pdf/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"templateUrl\": \"{{ $json.templateUrl }}\",\n  \"outputPrefix\": \"{{ $json.outputPrefix }}\",\n  \"data\": {{ JSON.stringify($json.data) }},\n  \"outputFormats\": [\"original\", \"pdf\"],\n  \"returnBase64\": false\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "call-apify-doc-filler",
+      "name": "Apify: Fill Template & Export PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-doc-ok",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-has-pdf",
+              "leftValue": "={{ $json.pdf_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-doc-status",
+      "name": "PDF Generated Successfully?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.pdf_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "download-pdf-binary",
+      "name": "Download Generated PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.output_name }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "upload-google-drive",
+      "name": "Archive PDF in Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1540,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Template JSON Payload').item.json.client_email }}",
+        "subject": "=Proposal for {{ $('Build Template JSON Payload').item.json.company_name }}",
+        "message": "=Hi {{ $('Build Template JSON Payload').item.json.client_name }},\n\nPlease find attached our proposal for {{ $('Build Template JSON Payload').item.json.company_name }} ({{ $('Build Template JSON Payload').item.json.total_amount }}).\n\nLet us know if you have any questions!\n\nBest regards",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "send-gmail-proposal",
+      "name": "Email PDF Proposal via Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales-proposals"
+        },
+        "text": "=New proposal generated & sent!\n• Company: {{ $('Build Template JSON Payload').item.json.company_name }}\n• Client: {{ $('Build Template JSON Payload').item.json.client_name }} ({{ $('Build Template JSON Payload').item.json.client_email }})\n• Total: {{ $('Build Template JSON Payload').item.json.total_amount }}\n• Pages: {{ $('Apify: Fill Template & Export PDF').item.json.pdf_page_count }}\n• PDF Link: {{ $('Apify: Fill Template & Export PDF').item.json.pdf_url }}",
+        "otherOptions": {}
+      },
+      "id": "notify-slack-success",
+      "name": "Notify Sales Channel in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#ops-alerts"
+        },
+        "text": "=Proposal generation failed for {{ $('Build Template JSON Payload').item.json.company_name }}.\n• Error: {{ $json.error || 'Unknown error' }}\n• Missing placeholders: {{ ($json.missing_placeholders || []).join(', ') || 'None' }}",
+        "otherOptions": {}
+      },
+      "id": "notify-slack-error",
+      "name": "Alert Ops on Generation Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Proposal Request Form": {
+      "main": [
+        [
+          {
+            "node": "Build Template JSON Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Template JSON Payload": {
+      "main": [
+        [
+          {
+            "node": "Apify: Fill Template & Export PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Fill Template & Export PDF": {
+      "main": [
+        [
+          {
+            "node": "PDF Generated Successfully?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF Generated Successfully?": {
+      "main": [
+        [
+          {
+            "node": "Download Generated PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Ops on Generation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Generated PDF": {
+      "main": [
+        [
+          {
+            "node": "Archive PDF in Google Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email PDF Proposal via Gmail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Sales Channel in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

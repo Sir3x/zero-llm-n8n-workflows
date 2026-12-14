@@ -1,0 +1,288 @@
+{
+  "name": "Batch Unlock, Watermark & Archive Password-Protected PDFs: Gmail to Google Drive & Slack (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Batch Unlock, Watermark & Archive PDFs (Zero-LLM)\n\nSolves a classic n8n Cloud limitation: watches **Gmail** for incoming PDF attachments (including password-protected bank/vendor PDFs), unlocks them deterministically via **Apify Universal PDF Toolkit**, stamps an optional watermark (or compresses/splits/merges), archives the clean PDF in **Google Drive**, and notifies **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Set `PDF_PASSWORD` (optional, for encrypted PDFs) and choose your operation (`unlock`, `watermark`, `compress`, `split`, `merge`).\n3. Connect your **Gmail**, **Google Drive**, and **Slack** credentials.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Receive PDF Attachments\nMonitors Gmail for incoming PDFs and encodes the binary attachment to Base64 (falls back to built-in demo PDF when tested manually).",
+        "height": 260,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-step1",
+      "name": "Step 1: Gmail Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Process PDF via Apify Toolkit\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses [Universal PDF Toolkit API](https://apify.com/s.poplujniy/universal-pdf-toolkit-api) (`unlock`, `watermark`, `compress`, `merge`, `split`, `forms`).",
+        "height": 280,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-step2",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Validate, Download & Archive\nVerifies processing succeeded, downloads the resulting binary PDF, archives it in Google Drive, and alerts Slack (with a dedicated error branch).",
+        "height": 440,
+        "width": 780,
+        "color": 7
+      },
+      "id": "note-step3",
+      "name": "Step 3: Archive & Notify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment filename:pdf"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "gmail-trigger",
+      "name": "Watch Incoming PDFs (Gmail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst binaries = item.binary || {};\nconst pdfKey = Object.keys(binaries).find(k => (binaries[k].fileName || '').toLowerCase().endsWith('.pdf')) || Object.keys(binaries)[0];\n\nif (pdfKey && binaries[pdfKey]?.data) {\n  return [\n    {\n      json: {\n        operation: 'watermark',\n        watermarkText: 'CONFIDENTIAL',\n        password: $env.PDF_PASSWORD || '',\n        outputPrefix: (binaries[pdfKey].fileName || 'document').replace(/\\.pdf$/i, ''),\n        pdfFiles: [{\n          filename: binaries[pdfKey].fileName || 'document.pdf',\n          contentBase64: binaries[pdfKey].data\n        }],\n        pdfUrls: []\n      }\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      operation: 'watermark',\n      watermarkText: 'CONFIDENTIAL',\n      password: '',\n      outputPrefix: 'demo_document',\n      pdfFiles: [],\n      pdfUrls: []\n    }\n  }\n];"
+      },
+      "id": "prepare-pdf",
+      "name": "Prepare PDF & Operation Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~universal-pdf-toolkit-api/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"operation\": \"{{ $json.operation }}\",\n  \"pdfUrls\": {{ JSON.stringify($json.pdfUrls) }},\n  \"pdfFiles\": {{ JSON.stringify($json.pdfFiles) }},\n  \"password\": \"{{ $json.password }}\",\n  \"watermarkText\": \"{{ $json.watermarkText }}\",\n  \"outputPrefix\": \"{{ $json.outputPrefix }}\",\n  \"returnBase64\": false\n}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "call-apify-pdf-toolkit",
+      "name": "Apify: Universal PDF Toolkit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-ok",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-status",
+      "name": "PDF Processed Successfully?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.pdf_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "download-pdf",
+      "name": "Download Processed PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.file?.key || 'processed.pdf' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "upload-drive",
+      "name": "Archive PDF to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1480,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#document-ops"
+        },
+        "text": "=PDF processed & archived!\n• Operation: {{ $('Apify: Universal PDF Toolkit').item.json.operation }}\n• Pages: {{ $('Apify: Universal PDF Toolkit').item.json.page_count }}\n• Download URL: {{ $('Apify: Universal PDF Toolkit').item.json.pdf_url }}",
+        "otherOptions": {}
+      },
+      "id": "notify-slack-ok",
+      "name": "Notify Team in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#ops-alerts"
+        },
+        "text": "=PDF processing failed ({{ $json.operation }}): {{ $json.error }}",
+        "otherOptions": {}
+      },
+      "id": "notify-slack-err",
+      "name": "Alert Ops on Failure",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Watch Incoming PDFs (Gmail)": {
+      "main": [[{"node": "Prepare PDF & Operation Config", "type": "main", "index": 0}]]
+    },
+    "Prepare PDF & Operation Config": {
+      "main": [[{"node": "Apify: Universal PDF Toolkit", "type": "main", "index": 0}]]
+    },
+    "Apify: Universal PDF Toolkit": {
+      "main": [[{"node": "PDF Processed Successfully?", "type": "main", "index": 0}]]
+    },
+    "PDF Processed Successfully?": {
+      "main": [
+        [{"node": "Download Processed PDF", "type": "main", "index": 0}],
+        [{"node": "Alert Ops on Failure", "type": "main", "index": 0}]
+      ]
+    },
+    "Download Processed PDF": {
+      "main": [
+        [
+          {"node": "Archive PDF to Google Drive", "type": "main", "index": 0},
+          {"node": "Notify Team in Slack", "type": "main", "index": 0}
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

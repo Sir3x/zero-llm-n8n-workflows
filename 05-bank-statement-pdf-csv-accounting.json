@@ -1,0 +1,240 @@
+{
+  "name": "Zero-LLM Bank Statement PDF & CSV to Accounting JSON + Balance Check (via Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Zero-LLM Bank Statement PDF & CSV Parser\n\nDeterministically extracts categorized transactions, opening/closing balances, and category spend summaries from PDF or CSV bank statements — and verifies `opening + credits - debits == closing` with zero LLM hallucinations.\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and copy your API token.\n2. Set the `APIFY_TOKEN` environment variable in n8n (or update the query parameter in the HTTP Request node).\n3. Pass PDF/CSV URLs (or Base64 attachments from Gmail/Drive) in **Prepare Statement Input**.\n4. Connect the **True** branch to Google Sheets, Xero, or QuickBooks, and the **False** branch to Slack/Email review.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Receive Bank Statements\nPasses PDF/CSV URLs or Base64 attachments. Leave `statementUrls` empty to test immediately on the built-in Mercury demo statement.",
+        "height": 260,
+        "width": 440,
+        "color": 7
+      },
+      "id": "note-input",
+      "name": "Step 1: Statement Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parse & Reconcile via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses the [Bank Statement PDF & CSV Parser Actor](https://apify.com/s.poplujniy/bank-statement-pdf-json-parser).",
+        "height": 280,
+        "width": 280,
+        "color": 3
+      },
+      "id": "note-apify-warning",
+      "name": "Setup Required: API Token",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Balance Check & Accounting Routing\nAuto-approves reconciled statements (`balance_check_passed === true`) with a downloadable CSV link, and flags discrepancies for human review.",
+        "height": 420,
+        "width": 520,
+        "color": 7
+      },
+      "id": "note-routing",
+      "name": "Step 3: Reconcile & Route",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger (Swap for Gmail / Drive)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pass PDF/CSV URLs or leave empty to run on built-in Mercury demo statement\nreturn [\n  {\n    json: {\n      statementUrls: [],\n      defaultCurrency: \"USD\",\n      exportCsv: true\n    }\n  }\n];"
+      },
+      "id": "set-statement-input",
+      "name": "Prepare Statement Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/s.poplujniy~bank-statement-pdf-json-parser/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"statementUrls\": {{ JSON.stringify($json.statementUrls) }},\n  \"defaultCurrency\": \"{{ $json.defaultCurrency }}\",\n  \"exportCsv\": {{ $json.exportCsv }}\n}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "call-apify-bank-parser",
+      "name": "Apify: Bank Statement PDF & CSV Parser",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-balance-ok",
+              "leftValue": "={{ $json.balance_check_passed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-balance",
+      "name": "Balance Reconciled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ready to import into Google Sheets, QuickBooks, Xero, or Airtable\nreturn items.map(item => {\n  const d = item.json;\n  return {\n    json: {\n      bank_name: d.bank_name,\n      account_number: d.account_number,\n      period: `${d.period_start} to ${d.period_end}`,\n      currency: d.currency,\n      opening_balance: d.opening_balance,\n      closing_balance: d.closing_balance,\n      total_credits: d.total_credits,\n      total_debits: d.total_debits,\n      net_cashflow: d.net_cashflow,\n      transactions_count: d.transactions_count,\n      category_summary: d.category_summary,\n      csv_download_url: d.csv_url,\n      status: 'RECONCILED'\n    }\n  };\n});"
+      },
+      "id": "format-reconciled",
+      "name": "Format Reconciled Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Route statements with balance discrepancies to human review\nreturn items.map(item => {\n  const d = item.json;\n  return {\n    json: {\n      source_name: d.source_name,\n      bank_name: d.bank_name,\n      discrepancy: d.validation?.discrepancy,\n      warnings: (d.validation?.warnings || []).join('; '),\n      status: 'NEEDS_REVIEW'\n    }\n  };\n});"
+      },
+      "id": "flag-discrepancy",
+      "name": "Flag Discrepancy for Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger (Swap for Gmail / Drive)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Statement Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Statement Input": {
+      "main": [
+        [
+          {
+            "node": "Apify: Bank Statement PDF & CSV Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Bank Statement PDF & CSV Parser": {
+      "main": [
+        [
+          {
+            "node": "Balance Reconciled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Balance Reconciled?": {
+      "main": [
+        [
+          {
+            "node": "Format Reconciled Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Discrepancy for Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
