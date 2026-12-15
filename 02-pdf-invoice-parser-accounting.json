@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Zero-LLM PDF Invoice & Receipt Automation\n\nEnd-to-end accounts-payable workflow: watches **Gmail** for incoming invoice emails with PDF attachments, converts attachments to Base64, deterministically parses vendor/VAT/dates/line items/IBAN via **Apify** (zero LLM hallucinations), reconciles `subtotal + tax == total`, and routes verified invoices to **Google Sheets** + **Google Drive** while flagging discrepancies in **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect your **Gmail**, **Google Sheets**, **Google Drive**, and **Slack** credentials.\n3. Select your target Google Sheet (columns: `invoice_number`, `vendor`, `vendor_tax_id`, `issue_date`, `due_date`, `currency`, `subtotal`, `tax_amount`, `total_amount`, `iban`, `confidence_score`, `status`).",
+        "content": "## Zero-LLM PDF Invoice & Receipt Automation\n\nEnd-to-end accounts-payable workflow: watches **Gmail** for incoming invoice emails with PDF attachments, hashes the attachment (SHA-256) and converts it to Base64, deterministically parses vendor/VAT/dates/line items/IBAN via **Apify** (zero LLM hallucinations), reconciles `subtotal + tax == total`, runs **2-tier deduplication** (drops byte-for-byte forwarded duplicates by SHA-256; flags re-exported PDFs with matching `vendor_tax_id + invoice_number` for review), and routes verified invoices to **Google Sheets** + **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect your **Gmail**, **Google Sheets**, and **Slack** credentials.\n3. Select your target Google Sheet (columns: `invoice_number`, `vendor`, `vendor_tax_id`, `issue_date`, `due_date`, `currency`, `subtotal`, `tax_amount`, `total_amount`, `iban`, `confidence_score`, `attachment_sha256`, `status`).",
         "height": 340,
         "width": 440,
         "color": 4
@@ -93,7 +93,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Convert first PDF attachment to Base64 for Apify; falls back to sample URL if testing manually\nconst item = $input.first();\nconst binaries = item.binary || {};\nconst pdfKey = Object.keys(binaries).find(k => (binaries[k].fileName || '').toLowerCase().endsWith('.pdf')) || Object.keys(binaries)[0];\n\nif (pdfKey && binaries[pdfKey]?.data) {\n  return [\n    {\n      json: {\n        base64Files: [\n          {\n            filename: binaries[pdfKey].fileName || 'invoice.pdf',\n            contentBase64: binaries[pdfKey].data\n          }\n        ],\n        invoiceUrls: [],\n        defaultCurrency: 'USD',\n        emailSubject: item.json.subject || 'Invoice'\n      },\n      binary: item.binary\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      base64Files: [],\n      invoiceUrls: ['https://slicedinvoices.com/pdf/wordpress-pdf-invoice-plugin-sample.pdf'],\n      defaultCurrency: 'USD',\n      emailSubject: item.json.subject || 'Sample Invoice'\n    }\n  }\n];"
+        "jsCode": "// Convert first PDF attachment to Base64 + compute deterministic fingerprint for byte-for-byte dedup\nconst item = $input.first();\nconst binaries = item.binary || {};\nconst pdfKey = Object.keys(binaries).find(k => (binaries[k].fileName || '').toLowerCase().endsWith('.pdf')) || Object.keys(binaries)[0];\n\nfunction fnv1a64Hex(str) {\n  let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;\n  for (let i = 0; i < str.length; i++) {\n    const ch = str.charCodeAt(i);\n    h1 = Math.imul(h1 ^ ch, 2654435761);\n    h2 = Math.imul(h2 ^ ch, 1597334677);\n  }\n  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);\n  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);\n  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');\n}\n\nif (pdfKey && binaries[pdfKey]?.data) {\n  const b64 = binaries[pdfKey].data;\n  let attachmentHash = fnv1a64Hex(b64);\n  try {\n    const crypto = require('crypto');\n    attachmentHash = crypto.createHash('sha256').update(Buffer.from(b64, 'base64')).digest('hex');\n  } catch (_) {}\n\n  return [\n    {\n      json: {\n        base64Files: [\n          {\n            filename: binaries[pdfKey].fileName || 'invoice.pdf',\n            contentBase64: b64\n          }\n        ],\n        invoiceUrls: [],\n        defaultCurrency: 'USD',\n        emailSubject: item.json.subject || 'Invoice',\n        attachment_sha256: attachmentHash\n      },\n      binary: item.binary\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      base64Files: [],\n      invoiceUrls: ['https://slicedinvoices.com/pdf/wordpress-pdf-invoice-plugin-sample.pdf'],\n      defaultCurrency: 'USD',\n      emailSubject: item.json.subject || 'Sample Invoice',\n      attachment_sha256: 'sample-url-demo'\n    }\n  }\n];"
       },
       "id": "prepare-pdf-base64",
       "name": "Prepare PDF Attachment (Base64)",
@@ -135,6 +135,19 @@
     },
     {
       "parameters": {
+        "jsCode": "// 2-tier idempotency gate: drop byte-for-byte duplicate attachments; flag re-exported (supplier + invoice#) for review\nconst staticData = $getWorkflowStaticData('global');\nstaticData.seenHashes = staticData.seenHashes || {};\nstaticData.seenSupplierInvoices = staticData.seenSupplierInvoices || {};\n\nconst intake = $('Prepare PDF Attachment (Base64)').first().json;\nconst attachmentHash = intake.attachment_sha256 || '';\nconst results = [];\n\nfor (const item of $input.all()) {\n  const d = item.json;\n  const supplierKey = (d.vendor_tax_id || d.vendor_name || 'unknown').toString().trim().toLowerCase();\n  const invNum = (d.invoice_number || '').toString().trim().toLowerCase();\n  const compositeKey = invNum ? `${supplierKey}::${invNum}` : '';\n\n  // Tier 1: exact byte-for-byte duplicate attachment (e.g., same email forwarded twice)\n  if (attachmentHash && attachmentHash !== 'sample-url-demo' && staticData.seenHashes[attachmentHash]) {\n    continue; // drop silently\n  }\n\n  // Tier 2: supplier re-exported PDF with matching supplier_id + invoice_number -> flag for human review\n  if (compositeKey && staticData.seenSupplierInvoices[compositeKey]) {\n    const warnings = [...(d.validation?.warnings || []), `Possible duplicate re-export: already logged ${compositeKey} (previous hash: ${staticData.seenSupplierInvoices[compositeKey].slice(0, 12)})`];\n    results.push({\n      json: {\n        ...d,\n        attachment_sha256: attachmentHash,\n        math_check_passed: false,\n        validation: { ...(d.validation || {}), warnings }\n      }\n    });\n    continue;\n  }\n\n  if (attachmentHash && attachmentHash !== 'sample-url-demo') {\n    staticData.seenHashes[attachmentHash] = new Date().toISOString();\n  }\n  if (compositeKey) {\n    staticData.seenSupplierInvoices[compositeKey] = attachmentHash || 'no-hash';\n  }\n\n  results.push({\n    json: {\n      ...d,\n      attachment_sha256: attachmentHash\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "dedup-gate",
+      "name": "2-Tier Dedup (SHA-256 + Supplier/Invoice#)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": false,
@@ -161,7 +174,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        980,
+        1060,
         300
       ]
     },
@@ -192,6 +205,7 @@
             "total_amount": "={{ $json.total_amount }}",
             "iban": "={{ $json.payment_details?.iban || '' }}",
             "confidence_score": "={{ $json.confidence_score }}",
+            "attachment_sha256": "={{ $json.attachment_sha256 }}",
             "status": "AUTO_APPROVED"
           }
         },
@@ -271,6 +285,17 @@
       ]
     },
     "Apify: Zero-LLM PDF Invoice Parser": {
+      "main": [
+        [
+          {
+            "node": "2-Tier Dedup (SHA-256 + Supplier/Invoice#)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2-Tier Dedup (SHA-256 + Supplier/Invoice#)": {
       "main": [
         [
           {
