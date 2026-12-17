@@ -1,3 +1,10 @@
+
+
+## Self-Hosted Docker Suites (Zero-LLM Commercial Kits)
+Prefer to run these engines **100% locally on your own VPS / Docker** with a drag-and-drop Web UI, Swagger REST API, and zero per-call cloud costs?
+- **[Zero-LLM Accounting & Document Parser Suite ($49)](https://payhip.com/b/lrCq0)** — PDF Invoices, Receipts & Bank Statements (PDF/CSV) → JSON + QuickBooks/Xero CSV ([also on itch.io](https://spoplujniy.itch.io/zero-llm-self-hosted-accounting-document-parser-suite))
+- **[Zero-LLM Contract Redline & Legal Risk Diff Engine ($49)](https://payhip.com/ZeroLLMDigitalStudio)** — DOCX/PDF/TXT v1 vs v2 diff + 10 automated legal risk flags + visual HTML redline reports
+- **[Zero-LLM Resume/CV Parser & ATS Job Match Scorer ($39)](https://payhip.com/ZeroLLMDigitalStudio)** — PDF/DOCX resume parser + 120+ skills + 0–100 Job Match Scorer
 # Zero-LLM n8n Workflows & Deterministic B2B Engines (Apify + MCP)
 
 Production-ready, plug-and-play **n8n workflow templates** powered by **deterministic, zero-LLM Python APIs** on Apify (all MCP-compatible). Built for teams using **n8n Cloud**, **n8n Self-Hosted**, **Make**, and **AI Agents** who want reliable B2B data and document automation without LLM number hallucinations, browser-scraping breakages, or local CLI dependencies.
