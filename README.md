@@ -5,6 +5,13 @@ Prefer to run these engines **100% locally on your own VPS / Docker** with a dra
 - **[Zero-LLM Accounting & Document Parser Suite ($49)](https://payhip.com/b/lrCq0)** — PDF Invoices, Receipts & Bank Statements (PDF/CSV) → JSON + QuickBooks/Xero CSV ([also on itch.io](https://spoplujniy.itch.io/zero-llm-self-hosted-accounting-document-parser-suite))
 - **[Zero-LLM Contract Redline & Legal Risk Diff Engine ($49)](https://payhip.com/ZeroLLMDigitalStudio)** — DOCX/PDF/TXT v1 vs v2 diff + 10 automated legal risk flags + visual HTML redline reports
 - **[Zero-LLM Resume/CV Parser & ATS Job Match Scorer ($39)](https://payhip.com/ZeroLLMDigitalStudio)** — PDF/DOCX resume parser + 120+ skills + 0–100 Job Match Scorer
+
+## Need Custom Automation or Setup?
+Need a custom n8n workflow, deterministic PDF/invoice/bank-statement parser, or Apify/CRM data pipeline tailored to your stack? Hire me directly on Fiverr:
+- **Custom n8n Workflows & Python Automations:** [Order on Fiverr](https://www.fiverr.com/spoplujniy/build-custom-n8n-workflow-automations-api-integrations-and-python-pipelines)
+- **Python PDF, Invoice & Bank Statement Parsers (JSON / Excel / QuickBooks):** [Order on Fiverr](https://www.fiverr.com/spoplujniy/build-python-pdf-invoice-bank-statement-and-document-parser-to-json-or-excel)
+- **Web Scraping, Apify Actors & CRM Lead Cleaning Pipelines:** [Order on Fiverr](https://www.fiverr.com/spoplujniy/build-python-web-scraping-apify-actors-and-crm-lead-cleaning-pipelines)
+
 # Zero-LLM n8n Workflows & Deterministic B2B Engines (Apify + MCP)
 
 Production-ready, plug-and-play **n8n workflow templates** powered by **deterministic, zero-LLM Python APIs** on Apify (all MCP-compatible). Built for teams using **n8n Cloud**, **n8n Self-Hosted**, **Make**, and **AI Agents** who want reliable B2B data and document automation without LLM number hallucinations, browser-scraping breakages, or local CLI dependencies.
