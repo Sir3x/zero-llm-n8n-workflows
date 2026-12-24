@@ -1,68 +1,115 @@
 {
-  "name": "Zero-LLM PDF Invoice Automation: Gmail to Accounting JSON, Math Check, Google Sheets, Drive & Slack (via Apify)",
+  "name": "Zero-LLM Accounts Payable: Gmail PDF Invoices, IBAN Fraud Check, Drive Archive, Sheets & Slack (via Apify)",
   "nodes": [
     {
       "parameters": {
-        "content": "## Zero-LLM PDF Invoice & Receipt Automation\n\nEnd-to-end accounts-payable workflow: watches **Gmail** for incoming invoice emails with PDF attachments, hashes the attachment (SHA-256) and converts it to Base64, deterministically parses vendor/VAT/dates/line items/IBAN via **Apify** (zero LLM hallucinations), reconciles `subtotal + tax == total`, runs **2-tier deduplication** (drops byte-for-byte forwarded duplicates by SHA-256; flags re-exported PDFs with matching `vendor_tax_id + invoice_number` for review), and routes verified invoices to **Google Sheets** + **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect your **Gmail**, **Google Sheets**, and **Slack** credentials.\n3. Select your target Google Sheet (columns: `invoice_number`, `vendor`, `vendor_tax_id`, `issue_date`, `due_date`, `currency`, `subtotal`, `tax_amount`, `total_amount`, `iban`, `confidence_score`, `attachment_sha256`, `status`).",
-        "height": 340,
-        "width": 440,
-        "color": 4
+        "content": "## Zero-LLM Accounts Payable & PDF Invoice Automation\n\n### How it works\n\n1. Watches Gmail for incoming PDF invoices/receipts and hashes each attachment with SHA-256.\n2. Parses vendor details, tax ID, line items, IBAN, and totals deterministically via Apify without LLM number hallucinations.\n3. Runs a two-tier deduplication gate and verifies that subtotal plus tax equals the invoice total.\n4. Looks up the vendor in a Google Sheets allowlist to catch IBAN changes and route invoices by approval threshold.\n5. Auto-approved invoices are archived in Google Drive, logged to Google Sheets, posted to Slack, and labeled in Gmail; discrepancies generate a Finance alert and a Gmail draft reply.\n\n### Setup steps\n\n- [ ] Create a free [Apify account](https://apify.com) and add `APIFY_TOKEN` to your n8n environment variables.\n- [ ] Connect your **Gmail**, **Google Drive**, **Google Sheets**, and **Slack** credentials.\n- [ ] Replace `YOUR_GOOGLE_SHEET_ID` with a spreadsheet containing `Invoices` and `Vendors` (`vendor_name`, `approved_iban`, `auto_approve_limit`) tabs.\n- [ ] Run the workflow manually to test immediately with the built-in sample invoice URL.\n\n### Customization\n\nAdjust `AUTO_APPROVE_LIMIT` in **Check vendor IBAN and threshold**, customize the Slack channels, or switch **Draft vendor clarification email** to send automatically after testing.",
+        "height": 960,
+        "width": 480
       },
-      "id": "note-overview",
-      "name": "Overview & Setup",
+      "id": "sticky-overview",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -280,
-        140
+        -384,
+        -160
       ]
     },
     {
       "parameters": {
-        "content": "## 1. Watch Gmail & Extract PDF Attachment\nTriggers on incoming emails with attachments (`has:attachment filename:pdf`), encodes the binary PDF into Base64 for the parser.",
-        "height": 260,
-        "width": 440,
+        "content": "## Watch Gmail and hash PDF\n\nMonitors incoming PDF invoice attachments, encodes them to Base64, and computes a SHA-256 fingerprint.",
+        "height": 336,
+        "width": 416,
         "color": 7
       },
-      "id": "note-step1",
-      "name": "Step 1: Gmail Intake",
+      "id": "sticky-group-1",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        160
+        176,
+        208
       ]
     },
     {
       "parameters": {
-        "content": "## 2. Deterministic PDF Parsing via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses [Universal PDF Invoice Parser](https://apify.com/s.poplujniy/universal-pdf-invoice-json-parser) with US/EU currency support & math check.",
-        "height": 280,
-        "width": 280,
-        "color": 3
-      },
-      "id": "note-step2",
-      "name": "Setup Required: API Token",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        640,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 3. Math Reconciliation & Accounting Routing\nAuto-approves invoices where `math_check_passed === true` into Google Sheets & Google Drive; routes discrepancies to Slack Finance.",
-        "height": 460,
-        "width": 540,
+        "content": "## Parse, deduplicate, and check math\n\nExtracts accounting JSON via Apify, blocks exact or re-exported duplicates, and verifies subtotal plus tax equals total.",
+        "height": 304,
+        "width": 640,
         "color": 7
       },
-      "id": "note-step3",
-      "name": "Step 3: Reconcile & Route",
+      "id": "sticky-group-2",
+      "name": "Sticky Note2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        940,
-        100
+        752,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Verify vendor allowlist and IBAN\n\nCross-checks the vendor and IBAN against Google Sheets and routes invoices by approval threshold or fraud risk.",
+        "height": 304,
+        "width": 640,
+        "color": 7
+      },
+      "id": "sticky-group-3",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Archive, log, and approve\n\nArchives verified PDFs in Google Drive, appends ledger rows to Google Sheets, notifies Slack, and labels the email.",
+        "height": 464,
+        "width": 640,
+        "color": 7
+      },
+      "id": "sticky-group-4",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Escalate high-value or IBAN alerts\n\nRoutes above-threshold invoices to manager approval and blocks unverified vendors or changed IBANs in #finance-security.",
+        "height": 336,
+        "width": 416,
+        "color": 7
+      },
+      "id": "sticky-group-5",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Handle math discrepancies\n\nAlerts #finance-review on failed math or duplicate warnings and prepares a Gmail draft asking the vendor for a corrected PDF.",
+        "height": 336,
+        "width": 416,
+        "color": 7
+      },
+      "id": "sticky-group-6",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        512
       ]
     },
     {
@@ -83,25 +130,25 @@
         }
       },
       "id": "gmail-trigger",
-      "name": "Watch Incoming Invoice Emails (Gmail)",
+      "name": "Watch Gmail for PDF invoices",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
       "position": [
-        220,
-        300
+        224,
+        384
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Convert first PDF attachment to Base64 + compute deterministic fingerprint for byte-for-byte dedup\nconst item = $input.first();\nconst binaries = item.binary || {};\nconst pdfKey = Object.keys(binaries).find(k => (binaries[k].fileName || '').toLowerCase().endsWith('.pdf')) || Object.keys(binaries)[0];\n\nfunction fnv1a64Hex(str) {\n  let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;\n  for (let i = 0; i < str.length; i++) {\n    const ch = str.charCodeAt(i);\n    h1 = Math.imul(h1 ^ ch, 2654435761);\n    h2 = Math.imul(h2 ^ ch, 1597334677);\n  }\n  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);\n  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);\n  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');\n}\n\nif (pdfKey && binaries[pdfKey]?.data) {\n  const b64 = binaries[pdfKey].data;\n  let attachmentHash = fnv1a64Hex(b64);\n  try {\n    const crypto = require('crypto');\n    attachmentHash = crypto.createHash('sha256').update(Buffer.from(b64, 'base64')).digest('hex');\n  } catch (_) {}\n\n  return [\n    {\n      json: {\n        base64Files: [\n          {\n            filename: binaries[pdfKey].fileName || 'invoice.pdf',\n            contentBase64: b64\n          }\n        ],\n        invoiceUrls: [],\n        defaultCurrency: 'USD',\n        emailSubject: item.json.subject || 'Invoice',\n        attachment_sha256: attachmentHash\n      },\n      binary: item.binary\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      base64Files: [],\n      invoiceUrls: ['https://slicedinvoices.com/pdf/wordpress-pdf-invoice-plugin-sample.pdf'],\n      defaultCurrency: 'USD',\n      emailSubject: item.json.subject || 'Sample Invoice',\n      attachment_sha256: 'sample-url-demo'\n    }\n  }\n];"
+        "jsCode": "// Extract PDF attachments from all incoming emails + compute SHA-256 fingerprint\nconst items = $input.all();\nconst out = [];\n\nfunction fnv1a64Hex(str) {\n  let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;\n  for (let i = 0; i < str.length; i++) {\n    const ch = str.charCodeAt(i);\n    h1 = Math.imul(h1 ^ ch, 2654435761);\n    h2 = Math.imul(h2 ^ ch, 1597334677);\n  }\n  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);\n  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);\n  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');\n}\n\nfor (const item of items) {\n  const binaries = item.binary || {};\n  const pdfKeys = Object.keys(binaries).filter(k => (binaries[k].fileName || '').toLowerCase().endsWith('.pdf'));\n\n  for (const key of pdfKeys) {\n    const b64 = binaries[key]?.data;\n    if (!b64) continue;\n    let hash = fnv1a64Hex(b64);\n    try {\n      const crypto = require('crypto');\n      hash = crypto.createHash('sha256').update(Buffer.from(b64, 'base64')).digest('hex');\n    } catch (_) {}\n\n    out.push({\n      json: {\n        base64Files: [{ filename: binaries[key].fileName || 'invoice.pdf', contentBase64: b64 }],\n        invoiceUrls: [],\n        defaultCurrency: 'USD',\n        emailId: item.json.id || '',\n        senderEmail: item.json.from?.value?.[0]?.address || item.json.from || '',\n        emailSubject: item.json.subject || 'Invoice',\n        attachment_sha256: hash,\n        binaryPropertyName: key\n      },\n      binary: { data: binaries[key] }\n    });\n  }\n}\n\nif (out.length === 0) {\n  return [{\n    json: {\n      base64Files: [],\n      invoiceUrls: ['https://slicedinvoices.com/pdf/wordpress-pdf-invoice-plugin-sample.pdf'],\n      defaultCurrency: 'USD',\n      emailId: '',\n      senderEmail: 'billing@example.com',\n      emailSubject: 'Sample Invoice',\n      attachment_sha256: 'sample-url-demo',\n      binaryPropertyName: ''\n    }\n  }];\n}\n\nreturn out;"
       },
       "id": "prepare-pdf-base64",
-      "name": "Prepare PDF Attachment (Base64)",
+      "name": "Extract PDF and compute hash",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        300
+        448,
+        384
       ]
     },
     {
@@ -125,25 +172,25 @@
         }
       },
       "id": "call-apify-pdf-parser",
-      "name": "Apify: Zero-LLM PDF Invoice Parser",
+      "name": "Parse PDF invoice via Apify",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
-        300
+        800,
+        384
       ]
     },
     {
       "parameters": {
-        "jsCode": "// 2-tier idempotency gate: drop byte-for-byte duplicate attachments; flag re-exported (supplier + invoice#) for review\nconst staticData = $getWorkflowStaticData('global');\nstaticData.seenHashes = staticData.seenHashes || {};\nstaticData.seenSupplierInvoices = staticData.seenSupplierInvoices || {};\n\nconst intake = $('Prepare PDF Attachment (Base64)').first().json;\nconst attachmentHash = intake.attachment_sha256 || '';\nconst results = [];\n\nfor (const item of $input.all()) {\n  const d = item.json;\n  const supplierKey = (d.vendor_tax_id || d.vendor_name || 'unknown').toString().trim().toLowerCase();\n  const invNum = (d.invoice_number || '').toString().trim().toLowerCase();\n  const compositeKey = invNum ? `${supplierKey}::${invNum}` : '';\n\n  // Tier 1: exact byte-for-byte duplicate attachment (e.g., same email forwarded twice)\n  if (attachmentHash && attachmentHash !== 'sample-url-demo' && staticData.seenHashes[attachmentHash]) {\n    continue; // drop silently\n  }\n\n  // Tier 2: supplier re-exported PDF with matching supplier_id + invoice_number -> flag for human review\n  if (compositeKey && staticData.seenSupplierInvoices[compositeKey]) {\n    const warnings = [...(d.validation?.warnings || []), `Possible duplicate re-export: already logged ${compositeKey} (previous hash: ${staticData.seenSupplierInvoices[compositeKey].slice(0, 12)})`];\n    results.push({\n      json: {\n        ...d,\n        attachment_sha256: attachmentHash,\n        math_check_passed: false,\n        validation: { ...(d.validation || {}), warnings }\n      }\n    });\n    continue;\n  }\n\n  if (attachmentHash && attachmentHash !== 'sample-url-demo') {\n    staticData.seenHashes[attachmentHash] = new Date().toISOString();\n  }\n  if (compositeKey) {\n    staticData.seenSupplierInvoices[compositeKey] = attachmentHash || 'no-hash';\n  }\n\n  results.push({\n    json: {\n      ...d,\n      attachment_sha256: attachmentHash\n    }\n  });\n}\n\nreturn results;"
+        "jsCode": "// 2-tier idempotency gate: drop byte-for-byte duplicate attachments; flag re-exported (supplier + invoice#) for review\nconst staticData = $getWorkflowStaticData('global');\nstaticData.seenHashes = staticData.seenHashes || {};\nstaticData.seenSupplierInvoices = staticData.seenSupplierInvoices || {};\n\nconst intakeItems = $('Extract PDF and compute hash').all();\nconst results = [];\n\nconst parsedItems = $input.all();\nfor (let i = 0; i < parsedItems.length; i++) {\n  const d = parsedItems[i].json;\n  const intake = (intakeItems[i] || intakeItems[0]).json;\n  const binary = (intakeItems[i] || intakeItems[0]).binary;\n  const attachmentHash = intake.attachment_sha256 || '';\n  const supplierKey = (d.vendor_tax_id || d.vendor_name || 'unknown').toString().trim().toLowerCase();\n  const invNum = (d.invoice_number || '').toString().trim().toLowerCase();\n  const compositeKey = invNum ? `${supplierKey}::${invNum}` : '';\n\n  if (attachmentHash && attachmentHash !== 'sample-url-demo' && staticData.seenHashes[attachmentHash]) {\n    continue;\n  }\n\n  let mathPassed = Boolean(d.math_check_passed);\n  const warnings = [...(d.validation?.warnings || [])];\n\n  if (compositeKey && staticData.seenSupplierInvoices[compositeKey]) {\n    warnings.push(`Possible duplicate re-export: ${compositeKey} (prev hash ${staticData.seenSupplierInvoices[compositeKey].slice(0, 12)})`);\n    mathPassed = false;\n  } else {\n    if (attachmentHash && attachmentHash !== 'sample-url-demo') {\n      staticData.seenHashes[attachmentHash] = new Date().toISOString();\n    }\n    if (compositeKey) {\n      staticData.seenSupplierInvoices[compositeKey] = attachmentHash || 'no-hash';\n    }\n  }\n\n  const ym = (d.issue_date || new Date().toISOString().slice(0, 10)).slice(0, 7);\n  const slug = (d.vendor_name || 'vendor').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');\n  const invSlug = (d.invoice_number || 'invoice').replace(/[^a-zA-Z0-9_-]+/g, '_');\n\n  results.push({\n    json: {\n      ...d,\n      math_check_passed: mathPassed,\n      validation: { ...(d.validation || {}), warnings },\n      attachment_sha256: attachmentHash,\n      emailId: intake.emailId || '',\n      senderEmail: intake.senderEmail || '',\n      emailSubject: intake.emailSubject || '',\n      archiveFilename: `${ym}_${slug}_${invSlug}.pdf`\n    },\n    binary\n  });\n}\n\nreturn results;"
       },
       "id": "dedup-gate",
-      "name": "2-Tier Dedup (SHA-256 + Supplier/Invoice#)",
+      "name": "Filter duplicate invoices",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        300
+        1024,
+        384
       ]
     },
     {
@@ -155,6 +202,15 @@
             "typeValidation": "strict"
           },
           "conditions": [
+            {
+              "id": "cond-status-ok",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
             {
               "id": "cond-math-ok",
               "leftValue": "={{ $json.math_check_passed }}",
@@ -170,12 +226,166 @@
         "options": {}
       },
       "id": "check-math",
-      "name": "Math Reconciliation Passed?",
+      "name": "Check math reconciliation",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1060,
-        300
+        1248,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Vendors"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "vendor_name",
+              "lookupValue": "={{ $json.vendor_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "lookup-vendor",
+      "name": "Lookup vendor allowlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        1600,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare parsed invoice against vendor allowlist, detect IBAN fraud/changes, and assign approval tier\nconst AUTO_APPROVE_LIMIT = 2500;\nconst inv = $('Filter duplicate invoices').first().json;\nconst invBinary = $('Filter duplicate invoices').first().binary;\nconst vendorRow = $input.first()?.json || {};\n\nconst vendorKnown = Boolean(vendorRow.vendor_name);\nconst expectedIban = (vendorRow.approved_iban || '').replace(/\\s+/g, '').toUpperCase();\nconst parsedIban = (inv.payment_details?.iban || '').replace(/\\s+/g, '').toUpperCase();\nconst ibanMismatch = Boolean(expectedIban && parsedIban && expectedIban !== parsedIban);\nconst total = Number(inv.total_amount || 0);\nconst maxLimit = Number(vendorRow.auto_approve_limit || AUTO_APPROVE_LIMIT);\n\nlet approvalTier = 'AUTO_APPROVE';\nlet policyReason = 'Verified math, approved vendor, within auto-approval limit';\n\nif (ibanMismatch) {\n  approvalTier = 'SECURITY_HOLD';\n  policyReason = `IBAN mismatch: invoice has ${parsedIban}, allowlist expects ${expectedIban}`;\n} else if (!vendorKnown) {\n  approvalTier = 'SECURITY_HOLD';\n  policyReason = `Unverified vendor (${inv.vendor_name || 'Unknown'}) not found in Vendors allowlist`;\n} else if (total > maxLimit) {\n  approvalTier = 'MANAGER_APPROVAL';\n  policyReason = `Amount ${inv.currency} ${total} exceeds auto-approval limit (${maxLimit})`;\n}\n\nreturn [{\n  json: {\n    ...inv,\n    vendor_known: vendorKnown,\n    iban_mismatch: ibanMismatch,\n    approval_tier: approvalTier,\n    policy_reason: policyReason\n  },\n  binary: invBinary\n}];"
+      },
+      "id": "evaluate-policy",
+      "name": "Check vendor IBAN and threshold",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.approval_tier }}",
+                    "rightValue": "AUTO_APPROVE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Auto-Approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.approval_tier }}",
+                    "rightValue": "MANAGER_APPROVAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Manager Approval"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.approval_tier }}",
+                    "rightValue": "SECURITY_HOLD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Security Hold"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "route-tier",
+      "name": "Route by approval tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2048,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.archiveFilename }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "archive-drive",
+      "name": "Archive PDF in Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2400,
+        64
       ]
     },
     {
@@ -194,30 +404,31 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "invoice_number": "={{ $json.invoice_number }}",
-            "vendor": "={{ $json.vendor_name }}",
-            "vendor_tax_id": "={{ $json.vendor_tax_id }}",
-            "issue_date": "={{ $json.issue_date }}",
-            "due_date": "={{ $json.due_date }}",
-            "currency": "={{ $json.currency }}",
-            "subtotal": "={{ $json.subtotal }}",
-            "tax_amount": "={{ $json.tax_amount }}",
-            "total_amount": "={{ $json.total_amount }}",
-            "iban": "={{ $json.payment_details?.iban || '' }}",
-            "confidence_score": "={{ $json.confidence_score }}",
-            "attachment_sha256": "={{ $json.attachment_sha256 }}",
+            "invoice_number": "={{ $('Check vendor IBAN and threshold').item.json.invoice_number }}",
+            "vendor": "={{ $('Check vendor IBAN and threshold').item.json.vendor_name }}",
+            "vendor_tax_id": "={{ $('Check vendor IBAN and threshold').item.json.vendor_tax_id }}",
+            "issue_date": "={{ $('Check vendor IBAN and threshold').item.json.issue_date }}",
+            "due_date": "={{ $('Check vendor IBAN and threshold').item.json.due_date }}",
+            "currency": "={{ $('Check vendor IBAN and threshold').item.json.currency }}",
+            "subtotal": "={{ $('Check vendor IBAN and threshold').item.json.subtotal }}",
+            "tax_amount": "={{ $('Check vendor IBAN and threshold').item.json.tax_amount }}",
+            "total_amount": "={{ $('Check vendor IBAN and threshold').item.json.total_amount }}",
+            "iban": "={{ $('Check vendor IBAN and threshold').item.json.payment_details?.iban || '' }}",
+            "confidence_score": "={{ $('Check vendor IBAN and threshold').item.json.confidence_score }}",
+            "attachment_sha256": "={{ $('Check vendor IBAN and threshold').item.json.attachment_sha256 }}",
+            "drive_file_url": "={{ $json.webViewLink || '' }}",
             "status": "AUTO_APPROVED"
           }
         },
         "options": {}
       },
       "id": "append-google-sheets",
-      "name": "Log Approved Invoice to Google Sheets",
+      "name": "Log approved invoice to Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1260,
-        180
+        2624,
+        -16
       ]
     },
     {
@@ -228,16 +439,73 @@
           "mode": "name",
           "value": "#finance-approvals"
         },
-        "text": "=Invoice auto-approved & logged:\n• Vendor: {{ $json.vendor_name }} (Tax ID: {{ $json.vendor_tax_id || 'N/A' }})\n• Invoice #: {{ $json.invoice_number }}\n• Total: {{ $json.currency }} {{ $json.total_amount }} (Subtotal: {{ $json.subtotal }}, Tax: {{ $json.tax_amount }})\n• Due Date: {{ $json.due_date || 'N/A' }}\n• Confidence: {{ $json.confidence_score }}/100",
+        "text": "=Invoice auto-approved & archived:\n\u2022 Vendor: {{ $('Check vendor IBAN and threshold').item.json.vendor_name }} (Tax ID: {{ $('Check vendor IBAN and threshold').item.json.vendor_tax_id || 'N/A' }})\n\u2022 Invoice #: {{ $('Check vendor IBAN and threshold').item.json.invoice_number }}\n\u2022 Total: {{ $('Check vendor IBAN and threshold').item.json.currency }} {{ $('Check vendor IBAN and threshold').item.json.total_amount }}\n\u2022 Due Date: {{ $('Check vendor IBAN and threshold').item.json.due_date || 'N/A' }}\n\u2022 Drive Archive: {{ $json.webViewLink || 'Saved' }}",
         "otherOptions": {}
       },
       "id": "notify-slack-approved",
-      "name": "Post Approved Invoice to Slack",
+      "name": "Notify approvals in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1260,
-        320
+        2624,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Check vendor IBAN and threshold').item.json.emailId }}",
+        "labelIds": [
+          "PROCESSED_AP"
+        ]
+      },
+      "id": "label-gmail",
+      "name": "Mark invoice email processed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2848,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#finance-manager-approval"
+        },
+        "text": "=High-value invoice requires manager approval:\n\u2022 Vendor: {{ $json.vendor_name }}\n\u2022 Invoice #: {{ $json.invoice_number }}\n\u2022 Total: {{ $json.currency }} {{ $json.total_amount }}\n\u2022 Reason: {{ $json.policy_reason }}",
+        "otherOptions": {}
+      },
+      "id": "notify-manager-slack",
+      "name": "Request manager approval",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#finance-security"
+        },
+        "text": "=SECURITY HOLD \u2014 Do not pay before manual verification:\n\u2022 Vendor: {{ $json.vendor_name || $json.source_name }}\n\u2022 Invoice #: {{ $json.invoice_number || 'UNKNOWN' }}\n\u2022 Total: {{ $json.currency }} {{ $json.total_amount }}\n\u2022 Policy Alert: {{ $json.policy_reason }}",
+        "otherOptions": {}
+      },
+      "id": "notify-security-slack",
+      "name": "Alert security on IBAN risk",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        560
       ]
     },
     {
@@ -248,81 +516,174 @@
           "mode": "name",
           "value": "#finance-review"
         },
-        "text": "=Invoice flagged for manual review (math check failed):\n• Vendor: {{ $json.vendor_name || $json.source_name }}\n• Invoice #: {{ $json.invoice_number || 'UNKNOWN' }}\n• Extracted Total: {{ $json.currency }} {{ $json.total_amount }}\n• Warnings: {{ ($json.validation?.warnings || []).join('; ') }}",
+        "text": "=Invoice flagged for manual review (math check or duplicate warning):\n\u2022 Vendor: {{ $json.vendor_name || $json.source_name }}\n\u2022 Invoice #: {{ $json.invoice_number || 'UNKNOWN' }}\n\u2022 Extracted Total: {{ $json.currency }} {{ $json.total_amount }}\n\u2022 Warnings: {{ ($json.validation?.warnings || []).join('; ') }}",
         "otherOptions": {}
       },
       "id": "notify-slack-review",
-      "name": "Flag Discrepancy in Slack",
+      "name": "Alert Finance review in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1260,
-        460
+        1600,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Clarification needed: {{ $json.emailSubject || ('Invoice ' + ($json.invoice_number || '')) }}",
+        "emailType": "text",
+        "message": "=Hi,\n\nWe received invoice {{ $json.invoice_number || '(number missing)' }} from {{ $json.vendor_name || 'your billing team' }}, but our automated reconciliation check flagged a discrepancy:\n\n{{ ($json.validation?.warnings || ['Subtotal + tax did not match invoice total']).join('\\n') }}\n\nCould you please send a corrected PDF copy?\n\nBest regards,\nAccounts Payable",
+        "options": {
+          "sendTo": "={{ $json.senderEmail }}"
+        }
+      },
+      "id": "draft-gmail-clarification",
+      "name": "Draft vendor clarification email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1824,
+        688
       ]
     }
   ],
   "connections": {
-    "Watch Incoming Invoice Emails (Gmail)": {
+    "Watch Gmail for PDF invoices": {
       "main": [
         [
           {
-            "node": "Prepare PDF Attachment (Base64)",
+            "node": "Extract PDF and compute hash",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare PDF Attachment (Base64)": {
+    "Extract PDF and compute hash": {
       "main": [
         [
           {
-            "node": "Apify: Zero-LLM PDF Invoice Parser",
+            "node": "Parse PDF invoice via Apify",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Apify: Zero-LLM PDF Invoice Parser": {
+    "Parse PDF invoice via Apify": {
       "main": [
         [
           {
-            "node": "2-Tier Dedup (SHA-256 + Supplier/Invoice#)",
+            "node": "Filter duplicate invoices",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "2-Tier Dedup (SHA-256 + Supplier/Invoice#)": {
+    "Filter duplicate invoices": {
       "main": [
         [
           {
-            "node": "Math Reconciliation Passed?",
+            "node": "Check math reconciliation",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Math Reconciliation Passed?": {
+    "Check math reconciliation": {
       "main": [
         [
           {
-            "node": "Log Approved Invoice to Google Sheets",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Post Approved Invoice to Slack",
+            "node": "Lookup vendor allowlist",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Flag Discrepancy in Slack",
+            "node": "Alert Finance review in Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Draft vendor clarification email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup vendor allowlist": {
+      "main": [
+        [
+          {
+            "node": "Check vendor IBAN and threshold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check vendor IBAN and threshold": {
+      "main": [
+        [
+          {
+            "node": "Route by approval tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by approval tier": {
+      "main": [
+        [
+          {
+            "node": "Archive PDF in Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request manager approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert security on IBAN risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive PDF in Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Log approved invoice to Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify approvals in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log approved invoice to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Mark invoice email processed",
             "type": "main",
             "index": 0
           }
