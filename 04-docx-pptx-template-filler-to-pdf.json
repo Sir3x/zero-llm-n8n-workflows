@@ -1,90 +1,121 @@
 {
-  "name": "Automated Client Proposal & Contract Generator: Form to DOCX/PDF, Google Drive, Gmail & Slack (via Apify)",
+  "name": "Automated Sales Proposal & Contract Pipeline: Form, Discount Approval, DOCX/PDF via Apify, Drive, Gmail, CRM & Calendar",
   "nodes": [
     {
       "parameters": {
-        "content": "## Automated Proposal & Contract Generator (DOCX/PPTX → PDF)\n\nEnd-to-end document automation pipeline: collects client details via an **n8n Form**, deterministically fills a Word (`.docx`) or PowerPoint (`.pptx`) template with JSON data and converts it to a pixel-accurate **PDF** via Apify, downloads the binary PDF, archives it in **Google Drive**, emails it to the client via **Gmail**, and notifies **Slack**.\n\n### Setup (3 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect your **Google Drive**, **Gmail**, and **Slack** credentials.\n3. Open the **n8n Form Trigger** test URL and submit a sample proposal (leave Template URL blank to test with the built-in proposal template).",
-        "height": 340,
-        "width": 440,
-        "color": 4
+        "content": "## Automated Proposal & Contract Generator (DOCX/PPTX to PDF)\n\n### How it works\n\n1. Collects client, deliverable, price, and discount details via an n8n Form Trigger.\n2. Looks up client terms in Google Sheets and checks whether the discount (>15%) or deal value (>$25,000) requires manager approval.\n3. Calls Apify's deterministic DOCX/PPTX Template Filler to render a pixel-accurate PDF and verifies zero missing placeholders.\n4. Archives the PDF in Google Drive, emails it to the client via Gmail, logs the deal in CRM Sheets, notifies Slack, and schedules a 3-day Google Calendar follow-up.\n5. Routes high-discount deals to #sales-approvals and template errors to #ops-alerts plus a Gmail draft for the account owner.\n\n### Setup steps\n\n- [ ] Create a free [Apify account](https://apify.com) and add `APIFY_TOKEN` to your n8n environment variables.\n- [ ] Connect your **Google Sheets**, **Google Drive**, **Gmail**, **Google Calendar**, and **Slack** credentials.\n- [ ] Replace `YOUR_CRM_GOOGLE_SHEET_ID` with a spreadsheet containing `Clients` and `Proposals` tabs.\n- [ ] Open the test URL of **Collect proposal details** and submit a sample entry (leave Template URL blank to test with the built-in template).\n\n### Customization\n\nAdjust `MAX_AUTO_DISCOUNT_PCT` and `MAX_AUTO_DEAL_USD` in **Check discount and deal policy**, or pass any custom `.docx` / `.pptx` template URL with Jinja2 `{{ placeholders }}`.",
+        "height": 960,
+        "width": 480
       },
-      "id": "note-overview",
-      "name": "Overview & Setup",
+      "id": "sticky-overview",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -280,
-        140
+        -384,
+        -160
       ]
     },
     {
       "parameters": {
-        "content": "## 1. Capture Proposal Request\nCollects client info, deliverables, and pricing via a built-in web form, then normalizes the payload and filename slug.",
-        "height": 260,
-        "width": 440,
+        "content": "## Capture proposal request\n\nCollects client info, base price, and discount via an n8n Form and calculates net pricing and follow-up dates.",
+        "height": 336,
+        "width": 416,
         "color": 7
       },
-      "id": "note-step1",
-      "name": "Step 1: Intake Form",
+      "id": "sticky-group-1",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        160
+        176,
+        208
       ]
     },
     {
       "parameters": {
-        "content": "## 2. Fill DOCX/PPTX & Render PDF\n**Important:** Set `APIFY_TOKEN` in n8n environment variables before running. Uses [DOCX & PPTX Template Filler](https://apify.com/s.poplujniy/docx-pptx-template-filler-pdf) (supports Jinja2 table loops & LibreOffice PDF export).",
-        "height": 280,
-        "width": 280,
-        "color": 3
-      },
-      "id": "note-step2",
-      "name": "Setup Required: API Token",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        640,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 3. Validate & Fetch Binary PDF\nVerifies generation succeeded with zero errors, downloads the binary PDF for attachments, or routes failures to Slack Ops.",
-        "height": 420,
-        "width": 500,
+        "content": "## Enrich CRM and check discount\n\nLooks up client payment terms in Google Sheets and enforces discount (>15%) and deal-size (>$25k) approval rules.",
+        "height": 304,
+        "width": 640,
         "color": 7
       },
-      "id": "note-step3",
-      "name": "Step 3: Validate & Download",
+      "id": "sticky-group-2",
+      "name": "Sticky Note2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        940,
-        120
+        752,
+        240
       ]
     },
     {
       "parameters": {
-        "content": "## 4. Archive, Email & Notify\nIn parallel: archives the PDF in Google Drive, emails the client with the PDF attached via Gmail, and posts a summary to Slack.",
-        "height": 540,
-        "width": 320,
+        "content": "## Fill template and verify PDF\n\nPopulates DOCX/PPTX placeholders via Apify, verifies zero missing placeholders, and downloads the binary PDF.",
+        "height": 384,
+        "width": 640,
         "color": 7
       },
-      "id": "note-step4",
-      "name": "Step 4: Multi-Channel Delivery",
+      "id": "sticky-group-3",
+      "name": "Sticky Note3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1460,
-        40
+        1552,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Archive, email, log, and follow up\n\nSaves the PDF to Google Drive, emails the client, logs the deal to CRM Sheets, notifies Slack, and books a 3-day follow-up.",
+        "height": 464,
+        "width": 640,
+        "color": 7
+      },
+      "id": "sticky-group-4",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Escalate high-discount deals\n\nHolds proposals exceeding discount or deal-value thresholds and notifies #sales-approvals for manager sign-off.",
+        "height": 352,
+        "width": 288,
+        "color": 7
+      },
+      "id": "sticky-group-5",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Handle template render errors\n\nAlerts #ops-alerts on missing placeholders or rendering failures and drafts a fix email to the account owner.",
+        "height": 336,
+        "width": 416,
+        "color": 7
+      },
+      "id": "sticky-group-6",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        384
       ]
     },
     {
       "parameters": {
         "formTitle": "Generate Client Proposal (DOCX & PDF)",
-        "formDescription": "Fill out client details to automatically generate a branded proposal PDF, archive it in Google Drive, and email the client.",
+        "formDescription": "Submit client and deal details to automatically validate pricing, generate a branded proposal PDF, archive it in Google Drive, email the client, and schedule a follow-up.",
         "formFields": {
           "values": [
             {
@@ -105,8 +136,13 @@
               "requiredField": true
             },
             {
-              "fieldLabel": "Total Price (e.g. $4,500.00)",
+              "fieldLabel": "Base Price USD (e.g. 4500)",
+              "fieldType": "number",
               "requiredField": true
+            },
+            {
+              "fieldLabel": "Discount Percent (0-50)",
+              "fieldType": "number"
             },
             {
               "fieldLabel": "Custom DOCX/PPTX Template URL (Optional)"
@@ -116,26 +152,104 @@
         "options": {}
       },
       "id": "form-trigger",
-      "name": "Proposal Request Form",
+      "name": "Collect proposal details",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        220,
-        300
+        224,
+        384
       ],
       "webhookId": "proposal-generator-form"
     },
     {
       "parameters": {
-        "jsCode": "const f = $input.first().json;\nconst company = (f['Company Name'] || 'Acme Corp').trim();\nconst clientName = (f['Client Name'] || 'Jane Doe').trim();\nconst clientEmail = (f['Client Email'] || 'client@example.com').trim();\nconst deliverable = (f['Deliverable Name'] || 'Automation Architecture & n8n Setup').trim();\nconst totalPrice = (f['Total Price (e.g. $4,500.00)'] || '$4,500.00').trim();\nconst templateUrl = (f['Custom DOCX/PPTX Template URL (Optional)'] || '').trim();\n\nconst slug = company.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'client';\nconst today = new Date().toISOString().slice(0, 10);\n\nreturn [\n  {\n    json: {\n      client_email: clientEmail,\n      client_name: clientName,\n      company_name: company,\n      total_amount: totalPrice,\n      templateUrl,\n      outputPrefix: `proposal_${slug}_${today}`,\n      data: {\n        company_name: company,\n        client_name: clientName,\n        date: today,\n        total_amount: totalPrice,\n        items: [\n          { name: deliverable, qty: 1, price: totalPrice }\n        ]\n      }\n    }\n  }\n];"
+        "jsCode": "// Normalize form payload, compute net price after discount, and generate IDs/dates\nconst f = $input.first().json;\nconst company = (f['Company Name'] || 'Acme Corp').trim();\nconst clientName = (f['Client Name'] || 'Jane Doe').trim();\nconst clientEmail = (f['Client Email'] || 'client@example.com').trim();\nconst deliverable = (f['Deliverable Name'] || 'Automation Architecture & n8n Setup').trim();\nconst basePrice = Math.max(0, Number(f['Base Price USD (e.g. 4500)'] || 4500));\nconst discountPct = Math.min(50, Math.max(0, Number(f['Discount Percent (0-50)'] || 0)));\nconst templateUrl = (f['Custom DOCX/PPTX Template URL (Optional)'] || '').trim();\n\nconst discountAmount = Math.round(basePrice * (discountPct / 100) * 100) / 100;\nconst netPrice = Math.round((basePrice - discountAmount) * 100) / 100;\nconst slug = company.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'client';\nconst now = new Date();\nconst today = now.toISOString().slice(0, 10);\nconst followUpDate = new Date(now.getTime() + 3 * 86400000);\nconst followUpStart = followUpDate.toISOString().slice(0, 10) + 'T10:00:00Z';\nconst followUpEnd = followUpDate.toISOString().slice(0, 10) + 'T10:30:00Z';\nconst proposalId = `PROP-${today.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;\n\nreturn [{\n  json: {\n    proposal_id: proposalId,\n    company_name: company,\n    client_name: clientName,\n    client_email: clientEmail,\n    deliverable_name: deliverable,\n    base_price: basePrice,\n    discount_pct: discountPct,\n    discount_amount: discountAmount,\n    net_price: netPrice,\n    formatted_total: `$${netPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,\n    templateUrl,\n    outputPrefix: `proposal_${slug}_${today}`,\n    issue_date: today,\n    follow_up_start: followUpStart,\n    follow_up_end: followUpEnd\n  }\n}];"
       },
       "id": "normalize-payload",
-      "name": "Build Template JSON Payload",
+      "name": "Normalize pricing and dates",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        300
+        448,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_CRM_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clients"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "company_name",
+              "lookupValue": "={{ $json.company_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "lookup-crm-client",
+      "name": "Lookup client in CRM Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        800,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge CRM metadata, enforce discount/deal-size approval policy, and build template JSON\nconst MAX_AUTO_DISCOUNT_PCT = 15;\nconst MAX_AUTO_DEAL_USD = 25000;\n\nconst intake = $('Normalize pricing and dates').first().json;\nconst crmRow = $input.first()?.json || {};\n\nconst accountOwner = crmRow.account_owner || 'sales@yourcompany.com';\nconst paymentTerms = crmRow.payment_terms || 'Net 30';\nconst clientTier = crmRow.tier || 'Standard';\n\nconst reasons = [];\nif (intake.discount_pct > MAX_AUTO_DISCOUNT_PCT) {\n  reasons.push(`Discount ${intake.discount_pct}% exceeds ${MAX_AUTO_DISCOUNT_PCT}% auto-approval limit`);\n}\nif (intake.net_price > MAX_AUTO_DEAL_USD) {\n  reasons.push(`Deal value ${intake.formatted_total} exceeds $${MAX_AUTO_DEAL_USD} executive sign-off threshold`);\n}\n\nreturn [{\n  json: {\n    ...intake,\n    account_owner: accountOwner,\n    payment_terms: paymentTerms,\n    client_tier: clientTier,\n    requires_approval: reasons.length > 0,\n    approval_reason: reasons.join('; ') || 'Auto-approved within standard sales guardrails',\n    templateData: {\n      proposal_id: intake.proposal_id,\n      company_name: intake.company_name,\n      client_name: intake.client_name,\n      date: intake.issue_date,\n      payment_terms: paymentTerms,\n      discount_pct: `${intake.discount_pct}%`,\n      total_amount: intake.formatted_total,\n      items: [\n        {\n          name: intake.deliverable_name,\n          qty: 1,\n          price: intake.formatted_total\n        }\n      ]\n    }\n  }\n}];"
+      },
+      "id": "evaluate-pricing-policy",
+      "name": "Check discount and deal policy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-approval",
+              "leftValue": "={{ $json.requires_approval }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-approval",
+      "name": "Needs manager approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        384
       ]
     },
     {
@@ -153,18 +267,18 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"templateUrl\": \"{{ $json.templateUrl }}\",\n  \"outputPrefix\": \"{{ $json.outputPrefix }}\",\n  \"data\": {{ JSON.stringify($json.data) }},\n  \"outputFormats\": [\"original\", \"pdf\"],\n  \"returnBase64\": false\n}",
+        "jsonBody": "={\n  \"templateUrl\": \"{{ $json.templateUrl }}\",\n  \"outputPrefix\": \"{{ $json.outputPrefix }}\",\n  \"data\": {{ JSON.stringify($json.templateData) }},\n  \"outputFormats\": [\"original\", \"pdf\"],\n  \"returnBase64\": false\n}",
         "options": {
           "timeout": 120000
         }
       },
       "id": "call-apify-doc-filler",
-      "name": "Apify: Fill Template & Export PDF",
+      "name": "Fill template and render PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
-        300
+        1600,
+        224
       ]
     },
     {
@@ -193,6 +307,15 @@
                 "type": "string",
                 "operation": "notEmpty"
               }
+            },
+            {
+              "id": "cond-no-missing",
+              "leftValue": "={{ ($json.missing_placeholders || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
             }
           ],
           "combinator": "and"
@@ -200,12 +323,12 @@
         "options": {}
       },
       "id": "check-doc-status",
-      "name": "PDF Generated Successfully?",
+      "name": "Verify PDF and placeholders",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        980,
-        300
+        1824,
+        224
       ]
     },
     {
@@ -222,17 +345,17 @@
         }
       },
       "id": "download-pdf-binary",
-      "name": "Download Generated PDF",
+      "name": "Download generated PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1240,
-        220
+        2048,
+        144
       ]
     },
     {
       "parameters": {
-        "name": "={{ $json.output_name }}.pdf",
+        "name": "={{ $('Check discount and deal policy').item.json.outputPrefix }}.pdf",
         "driveId": {
           "__rl": true,
           "mode": "list",
@@ -251,15 +374,15 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        1540,
-        140
+        2400,
+        -16
       ]
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Build Template JSON Payload').item.json.client_email }}",
-        "subject": "=Proposal for {{ $('Build Template JSON Payload').item.json.company_name }}",
-        "message": "=Hi {{ $('Build Template JSON Payload').item.json.client_name }},\n\nPlease find attached our proposal for {{ $('Build Template JSON Payload').item.json.company_name }} ({{ $('Build Template JSON Payload').item.json.total_amount }}).\n\nLet us know if you have any questions!\n\nBest regards",
+        "sendTo": "={{ $('Check discount and deal policy').item.json.client_email }}",
+        "subject": "=Proposal {{ $('Check discount and deal policy').item.json.proposal_id }} \u2014 {{ $('Check discount and deal policy').item.json.company_name }}",
+        "message": "=Hi {{ $('Check discount and deal policy').item.json.client_name }},\n\nPlease find attached our proposal ({{ $('Check discount and deal policy').item.json.proposal_id }}) for {{ $('Check discount and deal policy').item.json.company_name }} totaling {{ $('Check discount and deal policy').item.json.formatted_total }} ({{ $('Check discount and deal policy').item.json.payment_terms }}).\n\nLet us know if you have any questions!\n\nBest regards",
         "options": {
           "attachmentsUi": {
             "attachmentsBinary": [
@@ -271,12 +394,48 @@
         }
       },
       "id": "send-gmail-proposal",
-      "name": "Email PDF Proposal via Gmail",
+      "name": "Email PDF proposal via Gmail",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1540,
-        300
+        2400,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_CRM_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Proposals"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proposal_id": "={{ $('Check discount and deal policy').item.json.proposal_id }}",
+            "company_name": "={{ $('Check discount and deal policy').item.json.company_name }}",
+            "client_email": "={{ $('Check discount and deal policy').item.json.client_email }}",
+            "net_price": "={{ $('Check discount and deal policy').item.json.net_price }}",
+            "discount_pct": "={{ $('Check discount and deal policy').item.json.discount_pct }}",
+            "drive_url": "={{ $json.webViewLink || '' }}",
+            "status": "SENT"
+          }
+        },
+        "options": {}
+      },
+      "id": "log-crm-sheets",
+      "name": "Log proposal to CRM Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2624,
+        -16
       ]
     },
     {
@@ -287,16 +446,59 @@
           "mode": "name",
           "value": "#sales-proposals"
         },
-        "text": "=New proposal generated & sent!\n• Company: {{ $('Build Template JSON Payload').item.json.company_name }}\n• Client: {{ $('Build Template JSON Payload').item.json.client_name }} ({{ $('Build Template JSON Payload').item.json.client_email }})\n• Total: {{ $('Build Template JSON Payload').item.json.total_amount }}\n• Pages: {{ $('Apify: Fill Template & Export PDF').item.json.pdf_page_count }}\n• PDF Link: {{ $('Apify: Fill Template & Export PDF').item.json.pdf_url }}",
+        "text": "=Proposal {{ $('Check discount and deal policy').item.json.proposal_id }} generated & sent!\n\u2022 Company: {{ $('Check discount and deal policy').item.json.company_name }} ({{ $('Check discount and deal policy').item.json.client_tier }})\n\u2022 Total: {{ $('Check discount and deal policy').item.json.formatted_total }} (Discount: {{ $('Check discount and deal policy').item.json.discount_pct }}%)\n\u2022 Drive PDF: {{ $json.webViewLink || $('Fill template and render PDF').item.json.pdf_url }}",
         "otherOptions": {}
       },
       "id": "notify-slack-success",
-      "name": "Notify Sales Channel in Slack",
+      "name": "Notify sales channel in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1540,
-        460
+        2624,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "primary"
+        },
+        "start": "={{ $('Check discount and deal policy').item.json.follow_up_start }}",
+        "end": "={{ $('Check discount and deal policy').item.json.follow_up_end }}",
+        "additionalFields": {
+          "summary": "=Follow up: Proposal {{ $('Check discount and deal policy').item.json.proposal_id }} ({{ $('Check discount and deal policy').item.json.company_name }})",
+          "description": "=Check in with {{ $('Check discount and deal policy').item.json.client_name }} ({{ $('Check discount and deal policy').item.json.client_email }}) regarding {{ $('Check discount and deal policy').item.json.formatted_total }} proposal."
+        }
+      },
+      "id": "schedule-followup-calendar",
+      "name": "Schedule 3-day follow-up",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        2848,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales-approvals"
+        },
+        "text": "=Proposal held for manager approval:\n\u2022 Proposal ID: {{ $json.proposal_id }}\n\u2022 Company: {{ $json.company_name }}\n\u2022 Net Total: {{ $json.formatted_total }} (Discount: {{ $json.discount_pct }}%)\n\u2022 Policy Trigger: {{ $json.approval_reason }}",
+        "otherOptions": {}
+      },
+      "id": "request-discount-approval",
+      "name": "Request discount approval",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        688
       ]
     },
     {
@@ -307,72 +509,136 @@
           "mode": "name",
           "value": "#ops-alerts"
         },
-        "text": "=Proposal generation failed for {{ $('Build Template JSON Payload').item.json.company_name }}.\n• Error: {{ $json.error || 'Unknown error' }}\n• Missing placeholders: {{ ($json.missing_placeholders || []).join(', ') || 'None' }}",
+        "text": "=Proposal rendering failed for {{ $('Check discount and deal policy').item.json.company_name }} ({{ $('Check discount and deal policy').item.json.proposal_id }}):\n\u2022 Error: {{ $json.error || 'Missing placeholders detected' }}\n\u2022 Missing placeholders: {{ ($json.missing_placeholders || []).join(', ') || 'None' }}",
         "otherOptions": {}
       },
       "id": "notify-slack-error",
-      "name": "Alert Ops on Generation Error",
+      "name": "Alert ops on render failure",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1240,
-        420
+        2400,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Template fix needed: Proposal {{ $('Check discount and deal policy').item.json.proposal_id }}",
+        "emailType": "text",
+        "message": "=Hi,\n\nAutomated PDF generation failed for {{ $('Check discount and deal policy').item.json.company_name }}.\n\nError: {{ $json.error || 'Unresolved Jinja2 placeholders' }}\nMissing placeholders: {{ ($json.missing_placeholders || []).join(', ') || 'None' }}\nTemplate URL: {{ $('Check discount and deal policy').item.json.templateUrl || 'Built-in default' }}",
+        "options": {
+          "sendTo": "={{ $('Check discount and deal policy').item.json.account_owner }}"
+        }
+      },
+      "id": "draft-ops-error-email",
+      "name": "Draft template fix email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2624,
+        560
       ]
     }
   ],
   "connections": {
-    "Proposal Request Form": {
+    "Collect proposal details": {
       "main": [
         [
           {
-            "node": "Build Template JSON Payload",
+            "node": "Normalize pricing and dates",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Template JSON Payload": {
+    "Normalize pricing and dates": {
       "main": [
         [
           {
-            "node": "Apify: Fill Template & Export PDF",
+            "node": "Lookup client in CRM Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Apify: Fill Template & Export PDF": {
+    "Lookup client in CRM Sheets": {
       "main": [
         [
           {
-            "node": "PDF Generated Successfully?",
+            "node": "Check discount and deal policy",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "PDF Generated Successfully?": {
+    "Check discount and deal policy": {
       "main": [
         [
           {
-            "node": "Download Generated PDF",
+            "node": "Needs manager approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs manager approval?": {
+      "main": [
+        [
+          {
+            "node": "Request discount approval",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Alert Ops on Generation Error",
+            "node": "Fill template and render PDF",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Download Generated PDF": {
+    "Fill template and render PDF": {
+      "main": [
+        [
+          {
+            "node": "Verify PDF and placeholders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify PDF and placeholders": {
+      "main": [
+        [
+          {
+            "node": "Download generated PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert ops on render failure",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Draft template fix email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download generated PDF": {
       "main": [
         [
           {
@@ -381,12 +647,34 @@
             "index": 0
           },
           {
-            "node": "Email PDF Proposal via Gmail",
+            "node": "Email PDF proposal via Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive PDF in Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Log proposal to CRM Sheets",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Notify Sales Channel in Slack",
+            "node": "Notify sales channel in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log proposal to CRM Sheets": {
+      "main": [
+        [
+          {
+            "node": "Schedule 3-day follow-up",
             "type": "main",
             "index": 0
           }
