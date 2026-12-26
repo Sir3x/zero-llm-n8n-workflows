@@ -1,49 +1,173 @@
 {
-  "name": "Automated Contract Redline Diff & Legal Risk Alerts: DOCX/PDF v1 vs v2 to Slack (via Apify)",
+  "name": "Automated Legal Contract Redline & Risk QA: Compare DOCX/PDF v1 vs v2 via Apify, Drive, Slack, Gmail & Calendar",
   "nodes": [
     {
       "parameters": {
-        "content": "## Automated Contract Redline Diff & Legal Risk Alerts\n\nCompares v1 vs v2 of any `.docx` or `.pdf` contract deterministically (zero LLM hallucinations), flags changes touching **10 high-risk legal clauses** (Indemnification, Liability Cap, Auto-Renewal, Termination, IP), generates a visual HTML redline report, and alerts `#legal-review` in Slack.\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com) and set `APIFY_TOKEN` in n8n environment variables.\n2. Connect Slack credentials and submit the n8n Form (or leave URLs blank to test with the built-in SaaS MSA v1 vs v2 demo).",
-        "height": 320,
-        "width": 440,
-        "color": 4
+        "content": "## Legal Contract Redline & Risk QA Automation (DOCX/PDF v1 vs v2)\n\n### How it works\n\n1. Captures counterparty name, contract type (MSA/NDA/DPA/SOW), deal value, and v1/v2 DOCX or PDF URLs via an n8n Form.\n2. Runs Apify's zero-LLM Contract Redline Diff Engine to produce clause-level diffs, 10 legal risk category flags, and a color-coded HTML redline report.\n3. Classifies risk severity based on touched clauses (Indemnification, Liability Cap, IP Ownership, GDPR) and deal size, then archives the HTML report in Google Drive.\n4. Critical redlines trigger #legal-escalations in Slack, a Gmail counter-response draft, and a 2-day Google Calendar SLA reminder; all reviews are audited in Google Sheets.\n5. Unreadable or scanned files route to #legal-ops-alerts and generate a Gmail draft requesting text-based copies.\n\n### Setup steps\n\n- [ ] Create a free [Apify account](https://apify.com) and add `APIFY_TOKEN` to your n8n environment variables.\n- [ ] Connect your **Google Drive**, **Google Sheets**, **Google Calendar**, **Gmail**, and **Slack** credentials.\n- [ ] Replace `YOUR_LEGAL_TRACKER_SHEET_ID` with a spreadsheet containing a `ContractRedlines` tab.\n- [ ] Open the test URL of **Submit contract redline request** and submit with blank URLs to test immediately on built-in sample MSA contracts.\n\n### Customization\n\nEdit `criticalCategories` or the `$25,000` deal threshold in **Classify legal risk severity**, or swap the Form Trigger for a Google Drive / Gmail watcher.",
+        "height": 960,
+        "width": 480
       },
-      "id": "note-overview",
-      "name": "Overview & Setup",
+      "id": "sticky-overview",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-280, 140]
+      "position": [
+        -384,
+        -160
+      ]
     },
     {
       "parameters": {
-        "content": "## 2. Run Deterministic Redline Diff via Apify\n**Important:** Set `APIFY_TOKEN` in n8n environment variables. Uses [Contract Redline Diff Engine](https://apify.com/s.poplujniy/contract-redline-diff-engine).",
-        "height": 260,
-        "width": 280,
-        "color": 3
+        "content": "## Collect contract versions\n\nCaptures counterparty details, deal value, and v1/v2 contract URLs via an n8n Form and prepares review metadata.",
+        "height": 336,
+        "width": 416,
+        "color": 7
       },
-      "id": "note-step2",
-      "name": "Setup Required: API Token",
+      "id": "sticky-group-1",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [440, 140]
+      "position": [
+        176,
+        208
+      ]
     },
     {
       "parameters": {
-        "formTitle": "Compare Contract Versions (v1 vs v2 Redline)",
+        "content": "## Run deterministic redline diff\n\nCompares v1 vs v2 DOCX/PDF clauses via Apify, detects 10 legal risk categories, and validates engine output.",
+        "height": 336,
+        "width": 416,
+        "color": 7
+      },
+      "id": "sticky-group-2",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        752,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Score risk and archive report\n\nClassifies severity (Critical, Standard, Low), downloads the color-coded HTML redline report, archives it to Drive, and routes.",
+        "height": 304,
+        "width": 864,
+        "color": 7
+      },
+      "id": "sticky-group-3",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Escalate critical legal risks\n\nAlerts #legal-escalations on indemnity, liability cap, IP, or GDPR edits, drafts a counterparty reply, and books a 2-day SLA.",
+        "height": 304,
+        "width": 640,
+        "color": 7
+      },
+      "id": "sticky-group-4",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Notify procurement and log audit\n\nPosts standard redlines to #procurement-review and records every contract diff and Drive link in Google Sheets.",
+        "height": 336,
+        "width": 416,
+        "color": 7
+      },
+      "id": "sticky-group-5",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Handle unreadable contract files\n\nAlerts #legal-ops-alerts if a PDF is scanned or corrupt and drafts an email requesting a text-based DOCX/PDF copy.",
+        "height": 336,
+        "width": 416,
+        "color": 7
+      },
+      "id": "sticky-group-6",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Legal Contract Redline & Risk QA (v1 vs v2)",
+        "formDescription": "Submit original (v1) and counterparty-redlined (v2) contract URLs (DOCX/PDF) to deterministically detect clause diffs, 10 high-risk legal clauses, and route legal sign-off.",
         "formFields": {
           "values": [
-            { "fieldLabel": "Original v1 URL (.docx or .pdf, optional)" },
-            { "fieldLabel": "Revised v2 URL (.docx or .pdf, optional)" }
+            {
+              "fieldLabel": "Counterparty Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contract Type (MSA, NDA, DPA, SOW)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Deal Value USD (e.g. 50000)",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Counterparty Legal Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Original Contract URL v1 (DOCX/PDF, optional for demo)"
+            },
+            {
+              "fieldLabel": "Redlined Contract URL v2 (DOCX/PDF, optional for demo)"
+            }
           ]
         },
         "options": {}
       },
       "id": "form-trigger",
-      "name": "Contract Comparison Form",
+      "name": "Submit contract redline request",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
-      "position": [220, 280],
-      "webhookId": "contract-redline-form"
+      "position": [
+        224,
+        384
+      ],
+      "webhookId": "contract-redline-qa-form"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize contract intake, assign review ID, and compute SLA deadline (+2 business days)\nconst f = $input.first().json;\nconst counterparty = (f['Counterparty Name'] || 'Acme Enterprise').trim();\nconst contractType = (f['Contract Type (MSA, NDA, DPA, SOW)'] || 'MSA').trim().toUpperCase();\nconst dealValue = Math.max(0, Number(f['Deal Value USD (e.g. 50000)'] || 50000));\nconst legalEmail = (f['Counterparty Legal Email'] || 'legal@example.com').trim();\nconst v1Url = (f['Original Contract URL v1 (DOCX/PDF, optional for demo)'] || '').trim();\nconst v2Url = (f['Redlined Contract URL v2 (DOCX/PDF, optional for demo)'] || '').trim();\n\nconst now = new Date();\nconst today = now.toISOString().slice(0, 10);\nconst slaDate = new Date(now.getTime() + 2 * 86400000);\nconst slug = counterparty.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'counterparty';\n\nreturn [{\n  json: {\n    review_id: `REDLINE-${today.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,\n    counterparty,\n    contract_type: contractType,\n    deal_value_usd: dealValue,\n    legal_email: legalEmail,\n    v1Url,\n    v2Url,\n    report_filename: `${today}_${slug}_${contractType}_redline.html`,\n    sla_start: slaDate.toISOString().slice(0, 10) + 'T14:00:00Z',\n    sla_end: slaDate.toISOString().slice(0, 10) + 'T14:30:00Z'\n  }\n}];"
+      },
+      "id": "prepare-redline-input",
+      "name": "Prepare redline metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        384
+      ]
     },
     {
       "parameters": {
@@ -51,72 +175,517 @@
         "url": "https://api.apify.com/v2/acts/s.poplujniy~contract-redline-diff-engine/run-sync-get-dataset-items",
         "sendQuery": true,
         "queryParameters": {
-          "parameters": [{ "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }]
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"originalUrl\": \"{{ $json['Original v1 URL (.docx or .pdf, optional)'] || '' }}\",\n  \"revisedUrl\": \"{{ $json['Revised v2 URL (.docx or .pdf, optional)'] || '' }}\",\n  \"generateHtmlReport\": true\n}",
-        "options": { "timeout": 90000 }
+        "jsonBody": "={\n  \"v1Url\": \"{{ $json.v1Url }}\",\n  \"v2Url\": \"{{ $json.v2Url }}\",\n  \"v1Label\": \"{{ $json.contract_type }}_v1_Original\",\n  \"v2Label\": \"{{ $json.contract_type }}_v2_Redlined\",\n  \"generateHtmlReport\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
       },
       "id": "call-apify-redline",
-      "name": "Apify: Contract Redline Diff Engine",
+      "name": "Compare contracts via Apify",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [520, 280]
+      "position": [
+        800,
+        384
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
-          "conditions": [{ "id": "cond-high-risk", "leftValue": "={{ $json.overall_risk_level }}", "rightValue": "HIGH", "operator": { "type": "string", "operation": "equals" } }],
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-diff-ok",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
           "combinator": "and"
         },
         "options": {}
       },
-      "id": "check-risk",
-      "name": "High-Risk Legal Clauses Touched?",
+      "id": "check-diff-status",
+      "name": "Diff engine succeeded?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [780, 280]
+      "position": [
+        1024,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Classify legal risk severity from deterministic clause flags & deal size\nconst meta = $('Prepare redline metadata').first().json;\nconst diff = $input.first().json;\nconst cs = diff.change_summary || {};\nconst highRiskCount = Number(cs.high_risk_changes || 0);\nconst totalChanges = Number(cs.total_changes || 0);\nconst categories = cs.risk_categories_touched || [];\n\nconst criticalCategories = ['Indemnification', 'Liability Cap', 'IP Ownership', 'Data Privacy / GDPR'];\nconst touchedCritical = categories.filter(c => criticalCategories.includes(c));\n\nlet severity = 'LOW_RISK';\nlet routingReason = 'Only minor non-material wording edits detected';\n\nif (touchedCritical.length > 0 || (highRiskCount >= 2 && meta.deal_value_usd >= 25000)) {\n  severity = 'CRITICAL_LEGAL';\n  routingReason = `Critical clauses modified (${touchedCritical.join(', ') || categories.join(', ')}) on $${meta.deal_value_usd.toLocaleString()} ${meta.contract_type}`;\n} else if (highRiskCount > 0 || totalChanges >= 5) {\n  severity = 'STANDARD_REVIEW';\n  routingReason = `${totalChanges} clause changes (${highRiskCount} flagged: ${categories.join(', ') || 'general'})`;\n}\n\nreturn [{\n  json: {\n    ...meta,\n    total_changes: totalChanges,\n    high_risk_changes: highRiskCount,\n    risk_categories: categories,\n    risk_categories_str: categories.join(', ') || 'None',\n    severity,\n    routing_reason: routingReason,\n    redline_report_url: diff.redline_report_url || '',\n    top_diffs: (diff.clause_diffs || []).slice(0, 5)\n  }\n}];"
+      },
+      "id": "score-legal-risk",
+      "name": "Classify legal risk severity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.redline_report_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "download-redline-html",
+      "name": "Download HTML redline report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Classify legal risk severity').item.json.report_filename }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "archive-redline-drive",
+      "name": "Archive report in Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1824,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Classify legal risk severity').item.json.severity }}",
+                    "rightValue": "CRITICAL_LEGAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Critical Legal Hold"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Classify legal risk severity').item.json.severity }}",
+                    "rightValue": "STANDARD_REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Standard Review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Classify legal risk severity').item.json.severity }}",
+                    "rightValue": "LOW_RISK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Low Risk"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "route-legal-severity",
+      "name": "Route by risk severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2048,
+        224
+      ]
     },
     {
       "parameters": {
         "select": "channel",
-        "channelId": { "__rl": true, "mode": "name", "value": "#legal-urgent" },
-        "text": "=HIGH-RISK Contract Redline Detected!\n• Files: {{ $json.v1_label }} vs {{ $json.v2_label }}\n• Total Changes: {{ $json.change_summary.total_changes }} ({{ $json.change_summary.high_risk_changes }} high-risk)\n• Clauses Touched: {{ ($json.change_summary.risk_categories_touched || []).join(', ') }}\n• Visual Redline HTML: {{ $json.redline_html_url }}",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#legal-escalations"
+        },
+        "text": "=CRITICAL CONTRACT REDLINE ALERT ({{ $('Classify legal risk severity').item.json.review_id }}):\n\u2022 Counterparty: {{ $('Classify legal risk severity').item.json.counterparty }} ({{ $('Classify legal risk severity').item.json.contract_type }} \u2022 ${{ $('Classify legal risk severity').item.json.deal_value_usd }})\n\u2022 High-Risk Flags: {{ $('Classify legal risk severity').item.json.high_risk_changes }} ({{ $('Classify legal risk severity').item.json.risk_categories_str }})\n\u2022 Reason: {{ $('Classify legal risk severity').item.json.routing_reason }}\n\u2022 Visual Redline Report: {{ $json.webViewLink || $('Classify legal risk severity').item.json.redline_report_url }}",
         "otherOptions": {}
       },
-      "id": "slack-high",
-      "name": "Escalate High-Risk Redline to Legal",
+      "id": "alert-critical-slack",
+      "name": "Escalate critical risk in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [1040, 180]
+      "position": [
+        2400,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('Classify legal risk severity').item.json.contract_type }} Redline Review \u2014 {{ $('Classify legal risk severity').item.json.counterparty }}",
+        "emailType": "text",
+        "message": "=Hi Legal Team,\n\nWe completed our initial review of the revised {{ $('Classify legal risk severity').item.json.contract_type }} ({{ $('Classify legal risk severity').item.json.review_id }}) and flagged {{ $('Classify legal risk severity').item.json.high_risk_changes }} material changes touching: {{ $('Classify legal risk severity').item.json.risk_categories_str }}.\n\nOur counsel is reviewing the attached redline summary and will follow up with counter-language shortly.\n\nBest regards,\nLegal Operations",
+        "options": {
+          "sendTo": "={{ $('Classify legal risk severity').item.json.legal_email }}"
+        }
+      },
+      "id": "draft-counterparty-reply",
+      "name": "Draft legal response in Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2624,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "primary"
+        },
+        "start": "={{ $('Classify legal risk severity').item.json.sla_start }}",
+        "end": "={{ $('Classify legal risk severity').item.json.sla_end }}",
+        "additionalFields": {
+          "summary": "=Legal Review SLA: {{ $('Classify legal risk severity').item.json.counterparty }} {{ $('Classify legal risk severity').item.json.contract_type }}",
+          "description": "=Critical redline review due for {{ $('Classify legal risk severity').item.json.review_id }}. Risk areas: {{ $('Classify legal risk severity').item.json.risk_categories_str }}."
+        }
+      },
+      "id": "book-legal-sla",
+      "name": "Schedule legal review SLA",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        2848,
+        -16
+      ]
     },
     {
       "parameters": {
         "select": "channel",
-        "channelId": { "__rl": true, "mode": "name", "value": "#legal-review" },
-        "text": "=Standard Contract Redline Ready ({{ $json.overall_risk_level }} risk):\n• Total Changes: {{ $json.change_summary.total_changes }} | Similarity: {{ $json.similarity_pct }}%\n• Visual Redline HTML: {{ $json.redline_html_url }}",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#procurement-review"
+        },
+        "text": "=Contract redline ready for standard review ({{ $('Classify legal risk severity').item.json.review_id }}):\n\u2022 Counterparty: {{ $('Classify legal risk severity').item.json.counterparty }}\n\u2022 Changes: {{ $('Classify legal risk severity').item.json.total_changes }} ({{ $('Classify legal risk severity').item.json.risk_categories_str }})\n\u2022 Report: {{ $json.webViewLink || $('Classify legal risk severity').item.json.redline_report_url }}",
         "otherOptions": {}
       },
-      "id": "slack-std",
-      "name": "Post Standard Redline Summary",
+      "id": "notify-standard-slack",
+      "name": "Notify procurement in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [1040, 380]
+      "position": [
+        2400,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_LEGAL_TRACKER_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ContractRedlines"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "review_id": "={{ $('Classify legal risk severity').item.json.review_id }}",
+            "counterparty": "={{ $('Classify legal risk severity').item.json.counterparty }}",
+            "contract_type": "={{ $('Classify legal risk severity').item.json.contract_type }}",
+            "deal_value_usd": "={{ $('Classify legal risk severity').item.json.deal_value_usd }}",
+            "severity": "={{ $('Classify legal risk severity').item.json.severity }}",
+            "total_changes": "={{ $('Classify legal risk severity').item.json.total_changes }}",
+            "high_risk_changes": "={{ $('Classify legal risk severity').item.json.high_risk_changes }}",
+            "risk_categories": "={{ $('Classify legal risk severity').item.json.risk_categories_str }}",
+            "drive_report_url": "={{ $json.webViewLink || '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "log-legal-sheets",
+      "name": "Log redline audit to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2624,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#legal-ops-alerts"
+        },
+        "text": "=Contract redline comparison failed ({{ $('Prepare redline metadata').item.json.review_id }}):\n\u2022 Counterparty: {{ $('Prepare redline metadata').item.json.counterparty }}\n\u2022 Error: {{ $json.error || 'Unable to parse DOCX/PDF input' }}",
+        "otherOptions": {}
+      },
+      "id": "alert-diff-error",
+      "name": "Alert ops on parse error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1376,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Action needed: Unreadable contract file ({{ $('Prepare redline metadata').item.json.review_id }})",
+        "emailType": "text",
+        "message": "=Hi,\n\nWe could not extract text from the submitted contract files for {{ $('Prepare redline metadata').item.json.counterparty }}.\n\nPlease resend text-based .docx or .pdf copies (not scanned images).\n\nError details: {{ $json.error || 'Parse failure' }}",
+        "options": {
+          "sendTo": "={{ $('Prepare redline metadata').item.json.legal_email }}"
+        }
+      },
+      "id": "draft-unreadable-file",
+      "name": "Draft file resend request",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1600,
+        656
+      ]
     }
   ],
   "connections": {
-    "Contract Comparison Form": { "main": [[{ "node": "Apify: Contract Redline Diff Engine", "type": "main", "index": 0 }]] },
-    "Apify: Contract Redline Diff Engine": { "main": [[{ "node": "High-Risk Legal Clauses Touched?", "type": "main", "index": 0 }]] },
-    "High-Risk Legal Clauses Touched?": {
+    "Submit contract redline request": {
       "main": [
-        [{ "node": "Escalate High-Risk Redline to Legal", "type": "main", "index": 0 }],
-        [{ "node": "Post Standard Redline Summary", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Prepare redline metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare redline metadata": {
+      "main": [
+        [
+          {
+            "node": "Compare contracts via Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare contracts via Apify": {
+      "main": [
+        [
+          {
+            "node": "Diff engine succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff engine succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Classify legal risk severity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert ops on parse error",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Draft file resend request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify legal risk severity": {
+      "main": [
+        [
+          {
+            "node": "Download HTML redline report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download HTML redline report": {
+      "main": [
+        [
+          {
+            "node": "Archive report in Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive report in Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Route by risk severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by risk severity": {
+      "main": [
+        [
+          {
+            "node": "Escalate critical risk in Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log redline audit to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify procurement in Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log redline audit to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log redline audit to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate critical risk in Slack": {
+      "main": [
+        [
+          {
+            "node": "Draft legal response in Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft legal response in Gmail": {
+      "main": [
+        [
+          {
+            "node": "Schedule legal review SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }
